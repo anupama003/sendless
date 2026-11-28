@@ -98,3 +98,23 @@ def test_retry_later_and_restart_release_claimed_carts(store):
     assert store.claim_idle_carts(idle_before=40) == ()  # waits a whole new window
     assert store.claim_idle_carts(idle_before=60) == ("s1",)
     assert store.release_undecided() == 1 and store.cart_status("s1") == "open"
+
+
+def test_old_databases_gain_the_message_cost_column(tmp_path):
+    import sqlite3
+    path = tmp_path / "old.db"
+    db = sqlite3.connect(path)
+    db.execute("CREATE TABLE exposures (shopper_id TEXT PRIMARY KEY, arm TEXT NOT NULL, channel TEXT NOT NULL, "
+               "discount_percent INTEGER NOT NULL, in_experiment INTEGER NOT NULL, source TEXT NOT NULL, "
+               "cart_value INTEGER NOT NULL, abandoned_at REAL NOT NULL, message TEXT, clicked_at REAL, "
+               "opted_out_at REAL, returned_at REAL, ordered_at REAL, revenue INTEGER, discount_given INTEGER)")
+    db.execute("INSERT INTO exposures (shopper_id, arm, channel, discount_percent, in_experiment, source, cart_value,"
+               " abandoned_at) VALUES ('s9', 'holdout', 'email', 10, 1, 'real', 499, 1.0)")
+    db.execute("INSERT INTO exposures (shopper_id, arm, channel, discount_percent, in_experiment, source, cart_value,"
+               " abandoned_at, message) VALUES ('s8', 'reminder', 'whatsapp', 10, 1, 'real', 499, 1.0, 'hi')")
+    db.commit()
+    db.close()
+    upgraded = Store(path)
+    assert upgraded.get_exposure("s9").message_cost == 0.0
+    assert upgraded.get_exposure("s8").message_cost == 0.8631  # earlier WhatsApp messages get the published rate
+    assert Store(path).get_exposure("s8").message_cost == 0.8631  # opening it again changes nothing

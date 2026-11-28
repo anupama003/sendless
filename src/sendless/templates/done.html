@@ -1,6 +1,10 @@
 {% extends "base.html" %}
+{% block title %}Order placed · Kosha{% endblock %}
 {% block body %}
-<h2>Order placed</h2>
-<p>You paid ₹{{ paid }}{% if discount %} (₹{{ discount }} off){% endif %}. This was a demo: nothing was charged.</p>
-<p><a href="/">Back to the store</a></p>
+<section class="section" style="display:grid;place-items:center;text-align:center;gap:14px;padding:80px 0">
+  <div style="width:64px;height:64px;border-radius:50%;background:var(--good-bg);color:var(--good);display:grid;place-items:center;font-size:32px">✓</div>
+  <h1>Order placed.</h1>
+  <p class="muted" style="font-size:19px">You paid ₹{{ "{:,}".format(paid) }}{% if discount %}, with ₹{{ "{:,}".format(discount) }} off{% endif %}. Demo only, nothing was charged.</p>
+  <a class="btn quiet" href="/">Back to the shop</a>
+</section>
 {% endblock %}

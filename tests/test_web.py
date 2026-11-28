@@ -78,7 +78,7 @@ def test_discount_applies_only_through_the_message_link(make_client):
     sid = abandon(client, products=("earbuds",))
     assert "−₹" not in client.get("/cart").text  # came back on their own: no offer yet
     page = client.get("/messages/open")
-    assert "−₹199" in page.text and "₹1800" in page.text
+    assert "−₹199" in page.text and "₹1,800" in page.text
     client.post("/checkout")
     assert events(flags)[-1] == (EVENT_REVENUE, 1800)
     assert client.app.state.store.get_exposure(sid).discount_given == 199
@@ -100,7 +100,7 @@ def test_opt_out_is_tracked_once(make_client):
     abandon(client)
     client.post("/messages/stop")
     page = client.post("/messages/stop")
-    assert "won't get messages" in page.text
+    assert "unsubscribed" in page.text
     assert events(flags) == [(EVENT_OPTED_OUT, None)]
 
 
@@ -116,7 +116,7 @@ def test_home_shows_cart_count_and_message_link(make_client):
     client = make_client(FixedFlags("reminder"))
     abandon(client, products=("tee", "kurta"))
     page = client.get("/").text
-    assert "Cart: 2 item(s)" in page and "You have a message" in page
+    assert "Bag · 2" in page and "You have a message" in page
 
 
 def test_healthz(make_client):
@@ -131,3 +131,18 @@ def test_a_flagsmith_failure_does_not_break_the_page(make_client):
     abandon(client)
     page = client.get("/cart")
     assert page.status_code == 200 and "₹499" in page.text
+
+
+def test_whatsapp_message_renders_as_a_chat_with_a_stop_button(make_client):
+    client = make_client(FixedFlags("discount", channel="whatsapp"))
+    abandon(client)
+    page = client.get("/messages").text
+    assert "Business account" in page and "10% off" in page and "Stop promotions" in page
+
+
+def test_message_dot_clears_once_the_link_is_opened(make_client):
+    client = make_client(FixedFlags("reminder"))
+    abandon(client)
+    assert 'class="dot"' in client.get("/").text
+    client.get("/messages/open")
+    assert 'class="dot"' not in client.get("/").text

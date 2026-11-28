@@ -49,3 +49,32 @@ def test_worker_thread_starts_and_stops(tmp_path):
         time.sleep(0.1)
     worker.stop()
     assert store.get_exposure("s1") is not None
+
+
+def test_a_whatsapp_nudge_records_and_reports_its_cost(tmp_path):
+    store = Store(tmp_path / "s.db")
+    store.create_shopper(Shopper("s1", "real", True), now=0)
+    store.add_item("s1", "tee", now=0)
+    flags = PinnedFlags("reminder")
+    nudge_abandoned_carts(store, flags, 60, now=100)
+    assert store.get_exposure("s1").message_cost == 0.8631
+    assert flags.tracked == (("s1", "message_cost", 0.8631),)
+
+
+def test_holdout_costs_nothing(tmp_path):
+    store = Store(tmp_path / "s.db")
+    store.create_shopper(Shopper("s1", "real", True), now=0)
+    store.add_item("s1", "tee", now=0)
+    flags = PinnedFlags("holdout")
+    nudge_abandoned_carts(store, flags, 60, now=100)
+    assert store.get_exposure("s1").message_cost == 0.0 and flags.tracked == ()
+
+
+class PinnedFlags(LocalFlags):
+    def __init__(self, arm):
+        super().__init__(10)
+        self._arm = arm
+
+    def plan(self, shopper_id, traits):
+        from dataclasses import replace
+        return replace(super().plan(shopper_id, traits), arm=self._arm)

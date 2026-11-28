@@ -5,7 +5,7 @@ from dataclasses import replace
 
 import pytest
 
-from sendless.sim.model import Message, Persona, draw_persona, load_population, respond
+from sendless.sim.model import DEFAULT_POPULATION, Message, Persona, draw_persona, load_population, respond
 
 POP = load_population()
 WHATSAPP_REMINDER = Message("whatsapp", None)
@@ -14,7 +14,7 @@ WHATSAPP_DISCOUNT = Message("whatsapp", 10)
 
 def persona(**changes) -> Persona:
     base = {"whatsapp_opt_in": True, "price_sensitive": False, "checkout_now": False, "organic_return": False,
-                "products": ("tee",), "u_read": 0.0, "u_click": 0.0, "u_opt_out": 0.99, "u_buy": 0.0}
+                "products": ("tee",), "u_read": 0.0, "u_click": 0.0, "u_annoy": 0.99, "u_buy": 0.0}
     return Persona(**{**base, **changes})
 
 
@@ -68,6 +68,20 @@ def test_price_sensitive_shopper_back_at_full_price_rarely_buys():
     assert respond(shopper, WHATSAPP_DISCOUNT, POP).buys is False
 
 
-def test_reading_can_trigger_an_opt_out():
-    assert respond(persona(u_opt_out=0.0), WHATSAPP_REMINDER, POP).opted_out
-    assert not respond(persona(u_opt_out=0.0), None, POP).opted_out
+def test_an_unwelcome_message_costs_the_shopper_even_an_organic_return():
+    annoyed = persona(u_annoy=0.0, organic_return=True)
+    response = respond(annoyed, WHATSAPP_REMINDER, POP)
+    assert response.opted_out and not response.returns and not response.buys
+    assert respond(annoyed, None, POP).returns  # with no message they'd have come back
+
+
+def test_holdout_can_win_when_messages_annoy_enough():
+    pop = replace(POP, annoyance_when_read=1.0)
+    shopper = persona(organic_return=True)
+    assert respond(shopper, None, pop).returns and not respond(shopper, WHATSAPP_REMINDER, pop).returns
+
+
+def test_every_number_in_the_population_file_is_labelled():
+    lines = [line for line in DEFAULT_POPULATION.read_text().splitlines()
+             if "=" in line and not line.startswith("#") and "max_items" not in line and "click_discount_other" not in line]
+    assert all("SOURCED" in line or "ASSUMPTION" in line for line in lines), lines

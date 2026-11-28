@@ -18,6 +18,7 @@ from fastapi.templating import Jinja2Templates
 
 from sendless.catalog import PRODUCTS, cart_lines, cart_total, discount_amount
 from sendless.config import Settings
+from sendless.console import register_console
 from sendless.experiment import DISCOUNT, EVENT_OPTED_OUT, EVENT_ORDER, EVENT_RETURNED, EVENT_REVENUE
 from sendless.flags import Flags, build_flags
 from sendless.nudges import AbandonmentWorker
@@ -29,6 +30,11 @@ SOURCE_HEADER = "x-traffic-source"  # the simulator sets it; real visitors don't
 _SHOPPER_ID = re.compile(r"^s-[0-9a-f]{32}$")
 _SOURCE = re.compile(r"^[a-z0-9:_.-]{1,40}$")
 _TEMPLATES = Jinja2Templates(directory=Path(__file__).parent / "templates")
+TILES = (  # product tile backgrounds, cycled across the catalogue
+    "linear-gradient(135deg,#ff9a62,#e5487a)", "linear-gradient(135deg,#5ee7df,#4a7bd0)",
+    "linear-gradient(135deg,#a18cd1,#6a5ae0)", "linear-gradient(135deg,#f6d365,#e0883b)",
+    "linear-gradient(135deg,#84e0a6,#2f9e6e)", "linear-gradient(135deg,#9aa5b8,#4a5568)",
+)
 
 
 def _source(request: Request) -> str:
@@ -45,7 +51,7 @@ def create_app(settings: Settings, flags: Flags | None = None, run_worker: bool 
     store.release_undecided()
     flags = flags or build_flags(settings)
 
-    def track(shopper_id: str, event: str, value: int | None = None) -> None:
+    def track(shopper_id: str, event: str, value: float | None = None) -> None:
         try:
             flags.track(shopper_id, event, value)
         except Exception:  # the shopper's page must still load; the row in SQLite keeps the outcome
@@ -70,17 +76,22 @@ def create_app(settings: Settings, flags: Flags | None = None, run_worker: bool 
         sid = request.cookies.get(COOKIE, "")
         return store.get_shopper(sid) if _SHOPPER_ID.match(sid) else None
 
+    def page(request: Request, template: str, shopper: Shopper | None, context: dict) -> Response:
+        """Render a store page with the header's bag count and message dot."""
+        nav: dict = {"cart_count": 0, "has_message": False}
+        if shopper:
+            exposure = store.get_exposure(shopper.id)
+            nav = {"cart_count": sum(q for _, q in store.cart_items(shopper.id)),
+                   "has_message": bool(exposure and exposure.message and not exposure.clicked_at)}
+        return _TEMPLATES.TemplateResponse(request, template, {**nav, "shopper": shopper, **context})
+
     def home_redirect() -> RedirectResponse:
         return RedirectResponse("/", status_code=303)
 
     @app.get("/", response_class=HTMLResponse)
     def home(request: Request) -> Response:
         shopper = shopper_of(request)
-        context = {"shopper": shopper, "products": tuple(PRODUCTS.values())}
-        if shopper:
-            context |= {"cart_count": sum(q for _, q in store.cart_items(shopper.id)),
-                        "has_message": bool((e := store.get_exposure(shopper.id)) and e.message)}
-        return _TEMPLATES.TemplateResponse(request, "home.html", context)
+        return page(request, "home.html", shopper, {"products": tuple(PRODUCTS.values()), "tiles": TILES})
 
     @app.post("/start")
     def start(request: Request, whatsapp_opt_in: Annotated[bool, Form()] = False) -> Response:
@@ -112,7 +123,7 @@ def create_app(settings: Settings, flags: Flags | None = None, run_worker: bool 
         lines = cart_lines(store.cart_items(shopper.id))
         total = cart_total(lines)
         discount = discount_amount(total, exposure.discount_percent) if _discount_unlocked(exposure) else 0
-        return _TEMPLATES.TemplateResponse(request, "cart.html", {
+        return page(request, "cart.html", shopper, {
             "lines": lines, "total": total, "discount": discount, "pay": total - discount,
             "percent": exposure.discount_percent if exposure else 0,
         })
@@ -134,7 +145,7 @@ def create_app(settings: Settings, flags: Flags | None = None, run_worker: bool 
         if exposure and store.record_order(shopper.id, paid, discount, now):
             track(shopper.id, EVENT_ORDER)
             track(shopper.id, EVENT_REVENUE, paid)
-        return _TEMPLATES.TemplateResponse(request, "done.html", {"paid": paid, "discount": discount})
+        return page(request, "done.html", shopper, {"paid": paid, "discount": discount})
 
     @app.get("/messages")
     def messages(request: Request, format: str = "html") -> Response:
@@ -149,7 +160,7 @@ def create_app(settings: Settings, flags: Flags | None = None, run_worker: bool 
         }]
         if format == "json":
             return JSONResponse({"cart": store.cart_status(shopper.id), "messages": inbox})
-        return _TEMPLATES.TemplateResponse(request, "messages.html", {"inbox": inbox})
+        return page(request, "messages.html", shopper, {"inbox": inbox})
 
     @app.get("/messages/open")
     def open_message(request: Request) -> Response:
@@ -170,6 +181,8 @@ def create_app(settings: Settings, flags: Flags | None = None, run_worker: bool 
         if exposure and exposure.message and store.set_once(shopper.id, "opted_out_at", time.time()):
             track(shopper.id, EVENT_OPTED_OUT)
         return RedirectResponse("/messages", status_code=303)
+
+    register_console(app, store, flags, _TEMPLATES, settings.console_token)
 
     @app.get("/healthz")
     def healthz() -> dict[str, str]:

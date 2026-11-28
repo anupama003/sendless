@@ -1,26 +1,61 @@
 {% extends "base.html" %}
+{% block head %}
+<style>
+  .hero { padding: 56px 0 24px; display: grid; gap: 28px; grid-template-columns: 1.2fr 1fr; align-items: center; }
+  @media (max-width: 800px) { .hero { grid-template-columns: 1fr; padding-top: 32px; } }
+  .steps { display: grid; gap: 12px; margin: 20px 0 0; padding: 0; list-style: none; }
+  .steps li { display: flex; gap: 12px; align-items: flex-start; }
+  .steps b { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--info-bg); color: var(--accent);
+             display: grid; place-items: center; font-size: 13px; }
+  .products { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); padding: 16px 0 8px; }
+  .product { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+  .tile { aspect-ratio: 4 / 3; display: grid; place-items: center; font-size: 34px; font-weight: 700; color: rgba(255,255,255,.95);
+          letter-spacing: -0.04em; }
+  .product .info { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .price { font-weight: 600; }
+</style>
+{% endblock %}
 {% block body %}
 {% if not shopper %}
-<div class="card" style="max-width:460px">
-  <h2>Welcome</h2>
-  <p>This is a demo store running a live A/B test with Flagsmith. Nothing here costs money.</p>
-  <p class="muted">Add something to your cart and leave. If your cart sits idle, you may get a message, or nothing:
-     that's the experiment.</p>
-  <form method="post" action="/start">
-    <label><input type="checkbox" name="whatsapp_opt_in" value="true"> Send me updates on WhatsApp</label>
-    <p><button type="submit">Start shopping</button></p>
-  </form>
-</div>
-{% else %}
-<p class="muted">Cart: {{ cart_count }} item(s){% if has_message %} · <a href="/messages">You have a message</a>{% endif %}</p>
-<div class="grid">
-{% for p in products %}
-  <div class="card">
-    <strong>{{ p.name }}</strong>
-    <p>₹{{ p.price }}</p>
-    <form method="post" action="/cart/add"><input type="hidden" name="product_id" value="{{ p.id }}">
-      <button type="submit">Add to cart</button></form>
+<section class="hero">
+  <div>
+    <span class="badge b-info">Live experiment</span>
+    <h1 style="margin-top:14px">Leave something in your bag.<br>See what happens.</h1>
+    <p class="muted" style="font-size:19px;max-width:520px">Kosha is a demo shop. When a bag sits idle, Flagsmith decides what you get:
+      a reminder, a reminder with a discount, or nothing at all. That's the experiment.</p>
+    <ol class="steps muted">
+      <li><b>1</b><span>Add anything to your bag. It's free, nothing is charged.</span></li>
+      <li><b>2</b><span>Walk away for a minute or two.</span></li>
+      <li><b>3</b><span>Check <strong>Messages</strong>, then come back (or don't), exactly as you would in real life.</span></li>
+    </ol>
   </div>
+  <form class="card grid" method="post" action="/start">
+    <h2>Start shopping</h2>
+    <label class="toggle"><input type="checkbox" name="whatsapp_opt_in" value="true">
+      <span><strong>Send me updates on WhatsApp</strong><br><span class="faint">Leave it off and any message comes by email instead.</span></span></label>
+    <button class="btn block" type="submit">Enter the shop</button>
+    <p class="faint" style="margin:0">Messages appear in this site's Messages page. Nothing is sent to your phone.</p>
+  </form>
+</section>
+{% else %}
+<section class="section" style="padding-bottom:8px">
+  <h1>New this week.</h1>
+  <p class="muted" style="font-size:19px">Everyday things, priced in rupees.{% if has_message %} <a href="/messages">You have a message →</a>{% endif %}</p>
+</section>
+<div class="grid products">
+{% for p in products %}
+  <article class="card product">
+    <div class="tile" style="background:{{ tiles[loop.index0 % tiles|length] }}">{{ p.name.split()[-1]|capitalize }}</div>
+    <div class="info">
+      <h3>{{ p.name }}</h3>
+      <div class="row">
+        <span class="price">₹{{ "{:,}".format(p.price) }}</span>
+        <form method="post" action="/cart/add"><input type="hidden" name="product_id" value="{{ p.id }}">
+          <button class="btn" type="submit">Add to bag</button></form>
+      </div>
+    </div>
+  </article>
 {% endfor %}
 </div>
 {% endif %}

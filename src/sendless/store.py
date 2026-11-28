@@ -13,6 +13,8 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
+from sendless.experiment import DEFAULT_WHATSAPP_COST_INR
+
 _SCHEMA = """
 PRAGMA journal_mode=WAL;
 CREATE TABLE IF NOT EXISTS shoppers (
@@ -26,7 +28,7 @@ CREATE TABLE IF NOT EXISTS exposures (
     shopper_id TEXT PRIMARY KEY, arm TEXT NOT NULL, channel TEXT NOT NULL, discount_percent INTEGER NOT NULL,
     in_experiment INTEGER NOT NULL, source TEXT NOT NULL, cart_value INTEGER NOT NULL, abandoned_at REAL NOT NULL,
     message TEXT, clicked_at REAL, opted_out_at REAL, returned_at REAL, ordered_at REAL,
-    revenue INTEGER, discount_given INTEGER);
+    revenue INTEGER, discount_given INTEGER, message_cost REAL NOT NULL DEFAULT 0);
 """
 # open -> deciding (worker asking Flagsmith) -> abandoned (nudge decided and saved) | failed
 CART_OPEN, CART_DECIDING, CART_ABANDONED, CART_FAILED = "open", "deciding", "abandoned", "failed"
@@ -57,6 +59,7 @@ class Exposure:
     ordered_at: float | None = None
     revenue: int | None = None
     discount_given: int | None = None
+    message_cost: float = 0.0
 
 
 _EXPOSURE_COLUMNS = tuple(Exposure.__dataclass_fields__)
@@ -68,6 +71,9 @@ class Store:
         self._lock = threading.Lock()  # one writer at a time; SQLite serialises anyway
         with self._connect() as db:
             db.executescript(_SCHEMA)
+            columns = {row[1] for row in db.execute("PRAGMA table_info(exposures)")}
+            if "message_cost" not in columns:
+                _add_message_cost(db)
 
     @contextmanager
     def _connect(self) -> Iterator[sqlite3.Connection]:
@@ -189,6 +195,19 @@ class Store:
                 (now, revenue, discount_given, shopper_id),
             )
         return done.rowcount == 1
+
+
+def _add_message_cost(db: sqlite3.Connection) -> None:
+    """Upgrade a database from before message costs. Earlier WhatsApp messages get the published rate,
+    so old and new rows compare fairly; email and holdout stay at 0."""
+    try:
+        db.execute("ALTER TABLE exposures ADD COLUMN message_cost REAL NOT NULL DEFAULT 0")
+    except sqlite3.OperationalError as exc:  # another process upgraded it a moment ago
+        if "duplicate column" not in str(exc):
+            raise
+        return
+    db.execute("UPDATE exposures SET message_cost = ? WHERE channel = 'whatsapp' AND message IS NOT NULL",
+               (DEFAULT_WHATSAPP_COST_INR,))
 
 
 def _exposure(row: tuple) -> Exposure:

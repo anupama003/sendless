@@ -23,7 +23,7 @@ import httpx
 
 from sendless.config import Settings
 from sendless.flags import LocalFlags
-from sendless.sim.model import Message, Persona, Population, draw_persona, respond
+from sendless.sim.model import SWEEPABLE, Message, Persona, Population, draw_persona, respond
 from sendless.store import CART_ABANDONED, CART_FAILED, Store
 from sendless.verdict import Verdict, decide
 from sendless.web import SOURCE_HEADER, create_app
@@ -136,17 +136,19 @@ def local_server(settings: Settings) -> Iterator[str]:
 
 @dataclass(frozen=True)
 class SweepPoint:
-    price_sensitive: float
+    value: float
     verdict: Verdict
     summary: RunSummary
 
 
-def sweep(pop: Population, shares: Sequence[float], shoppers: int, concurrency: int = 32,
+def sweep(pop: Population, param: str, values: Sequence[float], shoppers: int, concurrency: int = 32,
           abandon_after_s: float = 1.0, seed: int = 1) -> tuple[SweepPoint, ...]:
-    """Re-run the whole experiment, through the real app, for each share of price-sensitive shoppers."""
+    """Re-run the whole experiment, through the real app, for each value of one population assumption."""
+    if param not in SWEEPABLE:
+        raise ValueError(f"can't sweep {param!r}; choose one of {', '.join(SWEEPABLE)}")
     points = []
-    for share in shares:
-        varied = replace(pop, price_sensitive=share)
+    for share in values:
+        varied = replace(pop, **{param: share})
         with tempfile.TemporaryDirectory(prefix="sendless-sweep-") as tmp:
             settings = Settings(db_path=Path(tmp) / "sweep.db", abandon_after_s=abandon_after_s, flags_mode="local")
             with local_server(settings) as url:

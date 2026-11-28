@@ -8,7 +8,7 @@ import time
 from collections.abc import Callable
 
 from sendless.catalog import cart_lines, cart_total
-from sendless.experiment import DISCOUNT, HOLDOUT, REMINDER
+from sendless.experiment import DISCOUNT, EVENT_MESSAGE_COST, HOLDOUT, REMINDER
 from sendless.flags import Flags
 from sendless.store import Exposure, Store
 
@@ -20,10 +20,10 @@ def compose_message(arm: str, discount_percent: int) -> str | None:
     if arm == HOLDOUT:
         return None
     if arm == REMINDER:
-        return "You left something in your cart. It's saved for you, tap to pick up where you left off."
+        return "You left something in your bag. It's saved for you. Tap to pick up where you left off."
     if arm == DISCOUNT:
-        return (f"You left something in your cart. Here's {discount_percent}% off if you finish your order today, "
-                "tap to apply it.")
+        return (f"You left something in your bag. Here's {discount_percent}% off if you finish your order today. "
+                "Tap to apply it.")
     raise ValueError(f"unknown arm {arm!r}")
 
 
@@ -50,14 +50,22 @@ def _nudge(store: Store, flags: Flags, shopper_id: str, now: float) -> int:
         logger.info("Nudges are switched off; %s gets nothing", shopper_id)
         store.mark_cart_failed(shopper_id)
         return 0
+    message = compose_message(plan.arm, plan.discount_percent)
+    cost = plan.message_cost if message else 0.0
     saved = store.record_exposure(Exposure(
         shopper_id=shopper_id, arm=plan.arm, channel=plan.channel, discount_percent=plan.discount_percent,
         in_experiment=plan.in_experiment, source=shopper.source, cart_value=value, abandoned_at=now,
-        message=compose_message(plan.arm, plan.discount_percent),
+        message=message, message_cost=cost,
     ))
     if not saved:
         logger.info("%s bought while their nudge was being decided; not counted", shopper_id)
-    return int(saved)
+        return 0
+    if cost > 0:
+        try:
+            flags.track(shopper_id, EVENT_MESSAGE_COST, cost)
+        except Exception:  # the nudge is already saved; losing one cost event must not undo it
+            logger.exception("Could not send %s for %s", EVENT_MESSAGE_COST, shopper_id)
+    return 1
 
 
 class AbandonmentWorker:

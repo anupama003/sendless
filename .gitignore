@@ -6,3 +6,4 @@ __pycache__/
 flagsmith-state.json
 .coverage
 *.egg-info/
+*.log

@@ -2,13 +2,17 @@
 
 A shopper only ever sees what the app shows them (the message text, its
 channel, and an offer if there is one), the same as a real person would.
+
+A message can help (the shopper taps it and comes back) or hurt (the shopper
+finds it unwelcome, opts out, and stays away even if they would have come back
+on their own). So sending nothing can win, and the experiment can show it.
 """
 
 from __future__ import annotations
 
 import random
 import tomllib
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 from pathlib import Path
 
 from sendless.catalog import PRODUCTS
@@ -28,7 +32,7 @@ class Population:
     click_reminder: float
     click_discount_sensitive: float
     click_discount_other: float
-    opt_out_when_read: float
+    annoyance_when_read: float
     buy_default: float
     buy_sensitive_full_price: float
     buy_sensitive_discount: float
@@ -39,6 +43,9 @@ class Population:
                 raise ValueError(f"population.{name} must be between 0 and 1, got {value}")
         if not 1 <= self.max_items <= len(PRODUCTS):
             raise ValueError(f"population.max_items must be between 1 and {len(PRODUCTS)}")
+
+
+SWEEPABLE = tuple(f.name for f in fields(Population) if f.name != "max_items")
 
 
 def load_population(path: Path = DEFAULT_POPULATION) -> Population:
@@ -53,7 +60,7 @@ def load_population(path: Path = DEFAULT_POPULATION) -> Population:
             click_reminder=float(m["click_reminder"]),
             click_discount_sensitive=float(m["click_discount_sensitive"]),
             click_discount_other=float(m["click_discount_other"]),
-            opt_out_when_read=float(m["opt_out_when_read"]),
+            annoyance_when_read=float(m["annoyance_when_read"]),
             buy_default=float(b["default"]), buy_sensitive_full_price=float(b["price_sensitive_full_price"]),
             buy_sensitive_discount=float(b["price_sensitive_discount"]),
         )
@@ -71,7 +78,7 @@ class Persona:
     # Drawn up front so a shopper's luck doesn't depend on which arm they land in.
     u_read: float
     u_click: float
-    u_opt_out: float
+    u_annoy: float
     u_buy: float
 
 
@@ -83,7 +90,7 @@ def draw_persona(pop: Population, rng: random.Random) -> Persona:
         checkout_now=rng.random() < pop.checkout_now,
         organic_return=rng.random() < pop.organic_return,
         products=tuple(rng.sample(sorted(PRODUCTS), count)),
-        u_read=rng.random(), u_click=rng.random(), u_opt_out=rng.random(), u_buy=rng.random(),
+        u_read=rng.random(), u_click=rng.random(), u_annoy=rng.random(), u_buy=rng.random(),
     )
 
 
@@ -102,9 +109,14 @@ class Response:
     buys: bool
 
 
+_STAYS_AWAY = Response(read=True, opted_out=True, returns=False, via_link=False, buys=False)
+
+
 def respond(persona: Persona, message: Message | None, pop: Population) -> Response:
     read_rate = pop.read_whatsapp if message and message.channel == "whatsapp" else pop.read_email
     read = message is not None and persona.u_read < read_rate
+    if read and persona.u_annoy < pop.annoyance_when_read:
+        return _STAYS_AWAY  # the message cost us this shopper, organic return included
     has_offer = bool(read and message and message.offer_percent)
     if has_offer:
         click_rate = pop.click_discount_sensitive if persona.price_sensitive else pop.click_discount_other
@@ -117,10 +129,5 @@ def respond(persona: Persona, message: Message | None, pop: Population) -> Respo
         buy_rate = pop.buy_default
     else:
         buy_rate = pop.buy_sensitive_discount if (via_link and has_offer) else pop.buy_sensitive_full_price
-    return Response(
-        read=read,
-        opted_out=read and persona.u_opt_out < pop.opt_out_when_read,
-        returns=returns,
-        via_link=via_link,
-        buys=returns and persona.u_buy < buy_rate,
-    )
+    return Response(read=read, opted_out=False, returns=returns, via_link=via_link,
+                    buys=returns and persona.u_buy < buy_rate)

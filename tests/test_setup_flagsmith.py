@@ -45,9 +45,9 @@ def test_setup_creates_flags_metrics_and_a_running_experiment(tmp_path):
     assert created == ["nudge_channel", "discount_percent", "nudges_enabled", "cart_nudge"]
     assert ("feature", "create", "cart_nudge", "--value", "reminder", "--enabled") in commands(cli, ("feature",))
     assert sorted(c[c.index("--key") + 1] for c in commands(cli, ("feature", "variant"))) == ["discount", "holdout"]
-    assert len([c for c in commands(cli, ("api",)) if "experiment-metrics" in c[1]]) == 4
+    assert len([c for c in commands(cli, ("api",)) if "experiment-metrics" in c[1]]) == 5
     assert state["status"] == "running" and set(state["metrics"]) == {
-        "returned_to_cart", "order_placed", "revenue", "opted_out"}
+        "returned_to_cart", "order_placed", "revenue", "opted_out", "message_cost"}
 
 
 def test_second_run_reuses_the_state_and_creates_nothing(tmp_path):
@@ -74,7 +74,8 @@ def test_auth_errors_are_not_mistaken_for_a_missing_flag(tmp_path):
 
 def test_payload_splits_traffic_and_marks_the_guardrail():
     payload = experiment_payload(FlagInfo(7, {"holdout": 1, "discount": 2}),
-                                 {"returned_to_cart": 11, "order_placed": 12, "revenue": 13, "opted_out": 14})
+                                 {"returned_to_cart": 11, "order_placed": 12, "revenue": 13, "opted_out": 14,
+                                  "message_cost": 15})
     allocations = payload["experiment_rollout"]["multivariate_feature_state_values"]
     assert [a["percentage_allocation"] for a in allocations] == [33, 33]
     assert payload["experiment_rollout"]["feature_state_value"]["value"] == "reminder"

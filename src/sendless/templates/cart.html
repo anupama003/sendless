@@ -1,13 +1,43 @@
 {% extends "base.html" %}
+{% block title %}Your bag · Kosha{% endblock %}
+{% block head %}
+<style>
+  .layout { display: grid; grid-template-columns: 1.4fr 1fr; gap: 24px; align-items: start; padding: 40px 0; }
+  @media (max-width: 800px) { .layout { grid-template-columns: 1fr; } }
+  .line { display: flex; justify-content: space-between; gap: 12px; padding: 14px 0; border-top: 1px solid var(--line); }
+  .line:first-child { border-top: 0; }
+  .sum { display: flex; justify-content: space-between; padding: 6px 0; }
+  .total { font-size: 22px; font-weight: 700; border-top: 1px solid var(--line); margin-top: 8px; padding-top: 14px; }
+</style>
+{% endblock %}
 {% block body %}
-<h2>Your cart</h2>
-{% if not lines %}<p>Your cart is empty. <a href="/">Keep shopping</a></p>
-{% else %}
-<table>
-{% for line in lines %}<tr><td>{{ line.product.name }} × {{ line.qty }}</td><td align="right">₹{{ line.subtotal }}</td></tr>{% endfor %}
-{% if discount %}<tr><td>Your {{ percent }}% offer</td><td align="right">−₹{{ discount }}</td></tr>{% endif %}
-<tr><td><strong>To pay</strong></td><td align="right"><strong>₹{{ pay }}</strong></td></tr>
-</table>
-<form method="post" action="/checkout"><p><button type="submit">Place order (demo, no payment)</button></p></form>
-{% endif %}
+<div class="layout">
+  <section>
+    <h1>Your bag.</h1>
+    {% if not lines %}
+      <p class="muted" style="font-size:19px">It's empty. <a href="/">Browse the shop →</a></p>
+    {% else %}
+      <p class="muted">Saved for you. Take your time.</p>
+      <div class="card" style="margin-top:16px">
+        {% for line in lines %}
+        <div class="line"><span>{{ line.product.name }} <span class="muted">× {{ line.qty }}</span></span>
+          <span>₹{{ "{:,}".format(line.subtotal) }}</span></div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </section>
+  {% if lines %}
+  <aside class="card">
+    <h2>Summary</h2>
+    <div style="margin-top:14px">
+      <div class="sum muted"><span>Subtotal</span><span>₹{{ "{:,}".format(total) }}</span></div>
+      {% if discount %}<div class="sum" style="color:var(--good)"><span>Your {{ percent }}% offer</span><span>−₹{{ "{:,}".format(discount) }}</span></div>{% endif %}
+      <div class="sum muted"><span>Delivery</span><span>Free</span></div>
+      <div class="sum total"><span>Total</span><span>₹{{ "{:,}".format(pay) }}</span></div>
+    </div>
+    <form method="post" action="/checkout" style="margin-top:18px"><button class="btn block" type="submit">Place order</button></form>
+    <p class="faint" style="text-align:center;margin:12px 0 0">Demo checkout. Nothing is charged.</p>
+  </aside>
+  {% endif %}
+</div>
 {% endblock %}

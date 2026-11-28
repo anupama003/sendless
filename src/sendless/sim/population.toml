@@ -1,29 +1,33 @@
-# Pre-registered shopper population for SendLess.
-# Committed before the first experiment run; change it only in a new, visible commit.
+# Pre-registered shopper population for SendLess (v2, calibrated).
+# Committed before the calibrated run; change it only in a new, visible commit.
 #
-# These numbers are ASSUMPTIONS, not measurements. They describe how a shopper
-# behaves; they never mention an arm or an outcome. Which nudge wins comes out
-# of these mechanisms, and `sendless sweep` shows where the decision flips when
-# the key assumption (how many shoppers are price-sensitive) changes.
+# Each number is tagged SOURCED (taken from a published figure) or ASSUMPTION.
+# The numbers describe how a shopper behaves; none of them mentions an arm or a
+# result. Which nudge wins comes out of these mechanisms, and `sendless sweep`
+# shows where the decision flips when an assumption changes.
 
 [shoppers]
-whatsapp_opt_in = 0.6     # share who tick "Send me updates on WhatsApp"
-checkout_now = 0.25       # buy straight away and never abandon (never enter the experiment)
-price_sensitive = 0.3     # only these shoppers change their behaviour for a discount
+whatsapp_opt_in = 0.6     # ASSUMPTION: share who tick "Send me updates on WhatsApp"
+checkout_now = 0.30       # SOURCED: 70% of carts are abandoned. Baymard's average documented
+                          # cart abandonment rate is 70.22% (baymard.com/lists/cart-abandonment-rate)
+price_sensitive = 0.3     # ASSUMPTION, swept: only these shoppers change behaviour for a discount
 max_items = 3             # each cart holds 1..max_items products
 
 [return]
-organic = 0.15            # come back to the cart on their own, message or not
+organic = 0.15            # ASSUMPTION: come back to the cart on their own, message or not
 
 [message]
-read_whatsapp = 0.8
-read_email = 0.25
-click_reminder = 0.25           # read a reminder and tap it
-click_discount_sensitive = 0.5  # price-sensitive shopper reads a discount and taps it
-click_discount_other = 0.25     # everyone else treats a discount like a reminder
-opt_out_when_read = 0.03        # read any message and tap "Stop these messages"
+read_whatsapp = 0.8             # ASSUMPTION (partners advertise higher read rates; we stay below them)
+read_email = 0.25               # ASSUMPTION
+click_reminder = 0.30           # SOURCED (calibrated): with email, a reminder lifts the return rate
+                                # about 1.4x over no message, the visit lift of the email arm in
+                                # Hillstrom's randomized test of 64,000 customers (15.1% vs 10.6%)
+click_discount_sensitive = 0.6  # ASSUMPTION: a price-sensitive reader is twice as likely to tap an offer
+click_discount_other = 0.30     # everyone else treats a discount like a reminder
+annoyance_when_read = 0.04      # ASSUMPTION, swept: a reader who finds the message unwelcome opts out
+                                # and does NOT come back, even if they would have on their own
 
 [buy_on_return]
-default = 0.55                    # shopper who isn't price-sensitive, back at the cart
-price_sensitive_full_price = 0.2
-price_sensitive_discount = 0.6
+default = 0.55                    # ASSUMPTION: shopper who isn't price-sensitive, back at the cart
+price_sensitive_full_price = 0.2  # ASSUMPTION
+price_sensitive_discount = 0.6    # ASSUMPTION

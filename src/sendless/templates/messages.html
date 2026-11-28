@@ -1,15 +1,57 @@
 {% extends "base.html" %}
+{% block title %}Messages · Kosha{% endblock %}
+{% block head %}
+<style>
+  .stage { display: grid; place-items: center; padding: 40px 0; gap: 18px; }
+  .phone { width: min(380px, 100%); border-radius: 44px; padding: 12px; background: #111; box-shadow: 0 30px 60px rgba(0,0,0,.18); }
+  .screen { border-radius: 34px; overflow: hidden; background: var(--wa-bg); min-height: 560px; display: flex; flex-direction: column; }
+  .wa-head { background: var(--wa-head); color: #fff; padding: 18px 18px 14px; display: flex; gap: 12px; align-items: center; }
+  .avatar { width: 38px; height: 38px; border-radius: 50%; background: linear-gradient(135deg,#ff9a62,#e5487a); display: grid; place-items: center; font-weight: 700; }
+  .wa-body { padding: 18px 14px; flex: 1; display: flex; flex-direction: column; gap: 10px; }
+  .stamp { align-self: center; font-size: 12px; background: rgba(255,255,255,.75); color: #54656f; padding: 4px 10px; border-radius: 8px; }
+  @media (prefers-color-scheme: dark) { .stamp { background: #182229; color: #8696a0; } }
+  .bubble { background: var(--wa-bubble); border-radius: 0 12px 12px 12px; padding: 10px 12px 8px; max-width: 88%; box-shadow: 0 1px .5px rgba(0,0,0,.13); }
+  .bubble .cta { display: block; text-align: center; border-top: 1px solid var(--line); margin-top: 10px; padding-top: 9px; color: var(--wa-accent); font-weight: 600; }
+  .quick { align-self: flex-start; max-width: 88%; }
+  .quick button { width: 100%; background: var(--wa-bubble); color: var(--wa-accent); border: 0; border-radius: 10px; padding: 9px; font: inherit; font-weight: 600; cursor: pointer; box-shadow: 0 1px .5px rgba(0,0,0,.13); }
+  .mail { background: var(--card); flex: 1; }
+  .mail-head { padding: 22px 20px 14px; border-bottom: 1px solid var(--line); }
+  .mail-body { padding: 18px 20px; display: grid; gap: 14px; }
+  .empty { padding: 60px 28px; text-align: center; color: var(--muted); background: var(--card); flex: 1; }
+</style>
+{% endblock %}
 {% block body %}
-<h2>Messages</h2>
-<p class="muted">This inbox stands in for WhatsApp or email.</p>
-{% if not inbox %}<p>No messages.</p>{% endif %}
-{% for m in inbox %}
-<div class="bubble {{ m.channel }}">
-  <div class="muted">{{ m.channel|capitalize }}</div>
-  <p>{{ m.text }}</p>
-  <p><a href="/messages/open">Open my cart</a></p>
-  {% if m.opted_out %}<p class="muted">You won't get messages like this again.</p>
-  {% else %}<form method="post" action="/messages/stop"><button class="plain" type="submit">Stop these messages</button></form>{% endif %}
+<div class="stage">
+  <div class="phone"><div class="screen">
+  {% if not inbox %}
+    <div class="empty">
+      <h2 style="color:var(--ink)">No messages</h2>
+      <p>Leave something in your bag and come back in a minute or two.<br>You might get a reminder, an offer, or nothing at all.</p>
+      <a class="btn" href="/">Back to the shop</a>
+    </div>
+  {% else %}{% set m = inbox[0] %}
+    {% if m.channel == "whatsapp" %}
+    <div class="wa-head"><div class="avatar">K</div><div><strong>Kosha</strong><div style="font-size:12px;opacity:.8">Business account</div></div></div>
+    <div class="wa-body">
+      <span class="stamp">Today</span>
+      <div class="bubble">{{ m.text }}<a class="cta" href="/messages/open">Open my bag</a></div>
+      {% if m.opted_out %}<span class="stamp">You won't get messages like this again</span>
+      {% else %}<form class="quick" method="post" action="/messages/stop"><button type="submit">Stop promotions</button></form>{% endif %}
+    </div>
+    {% else %}
+    <div class="mail">
+      <div class="mail-head"><div class="faint">From: Kosha &lt;hello@kosha.example&gt;</div>
+        <h3 style="margin-top:6px">{% if m.offer_percent %}{{ m.offer_percent }}% off your bag, today only{% else %}You left something behind{% endif %}</h3></div>
+      <div class="mail-body">
+        <p style="margin:0">{{ m.text }}</p>
+        <a class="btn" href="/messages/open">Open my bag</a>
+        {% if m.opted_out %}<p class="faint">You've unsubscribed from these emails.</p>
+        {% else %}<form method="post" action="/messages/stop"><button class="btn ghost" type="submit">Unsubscribe</button></form>{% endif %}
+      </div>
+    </div>
+    {% endif %}
+  {% endif %}
+  </div></div>
+  <p class="faint">This inbox stands in for WhatsApp or email{% if inbox %}, chosen by your consent: <strong>{{ inbox[0].channel }}</strong>{% endif %}.</p>
 </div>
-{% endfor %}
 {% endblock %}

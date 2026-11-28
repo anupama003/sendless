@@ -10,6 +10,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from sendless.config import DEFAULT_ABANDON_AFTER_S, ConfigError, Settings, load_dotenv
+from sendless.sim.model import SWEEPABLE
 
 DEFAULT_SHARES = "0.1,0.2,0.3,0.4,0.5,0.6"
 
@@ -51,12 +52,14 @@ def _sweep(args: argparse.Namespace) -> int:
     from sendless.sim.driver import sweep
     from sendless.sim.model import load_population
 
-    shares = [float(s) for s in args.shares.split(",")]
-    print(f"{'price-sensitive':>16}  {'₹/cart holdout':>15}{'reminder':>10}{'discount':>10}  decision")
-    for point in sweep(load_population(args.population), shares, args.shoppers, args.concurrency, seed=args.seed):
-        revenue = {s.arm: s.revenue_per_cart for s in point.verdict.arms}
-        print(f"{point.price_sensitive:>16.0%}  {revenue['holdout']:>15.0f}{revenue['reminder']:>10.0f}"
-              f"{revenue['discount']:>10.0f}  {point.verdict.decision} {point.verdict.arm or ''}")
+    values = [float(s) for s in args.values.split(",")]
+    print(f"{args.param:>22}  {'net ₹/cart: holdout':>20}{'reminder':>10}{'discount':>10}  decision")
+    points = sweep(load_population(args.population), args.param, values, args.shoppers, args.concurrency,
+                   seed=args.seed)
+    for point in points:
+        net = {s.arm: s.net_per_cart for s in point.verdict.arms}
+        print(f"{point.value:>22.0%}  {net['holdout']:>20.0f}{net['reminder']:>10.0f}"
+              f"{net['discount']:>10.0f}  {point.verdict.decision} {point.verdict.arm or ''}")
     return 0
 
 
@@ -90,7 +93,7 @@ def build_parser() -> argparse.ArgumentParser:
     simulate.add_argument("--url", default="http://127.0.0.1:8000")
     simulate.add_argument("--shoppers", type=int, default=600)
     simulate.add_argument("--concurrency", type=int, default=16)
-    simulate.add_argument("--source", default="sim:main", help="traffic label stored on each shopper")
+    simulate.add_argument("--source", default="sim:v2", help="traffic label stored on each shopper")
     simulate.add_argument("--seed", type=int, default=1)
     simulate.add_argument("--abandon-after", type=float,
                           default=float(os.environ.get("SENDLESS_ABANDON_AFTER_S", DEFAULT_ABANDON_AFTER_S)),
@@ -99,7 +102,9 @@ def build_parser() -> argparse.ArgumentParser:
     simulate.set_defaults(run=_simulate)
 
     sweep = commands.add_parser("sweep", help="re-run the experiment offline for several price-sensitive shares")
-    sweep.add_argument("--shares", default=DEFAULT_SHARES)
+    sweep.add_argument("--param", default="price_sensitive", choices=SWEEPABLE,
+                       help="which population assumption to vary")
+    sweep.add_argument("--values", default=DEFAULT_SHARES, help="comma-separated values between 0 and 1")
     sweep.add_argument("--shoppers", type=int, default=600)
     sweep.add_argument("--concurrency", type=int, default=32)
     sweep.add_argument("--seed", type=int, default=1)

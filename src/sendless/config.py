@@ -26,6 +26,7 @@ class Settings:
     flagsmith_environment_key: str = ""
     flagsmith_api_url: str = ""
     local_discount_percent: int = DEFAULT_DISCOUNT_PERCENT  # used only when flags_mode is local
+    console_token: str = ""  # lets /console open through a tunnel or proxy; loopback never needs it
 
     def __post_init__(self) -> None:
         if self.flags_mode not in FLAG_MODES:
@@ -48,6 +49,7 @@ class Settings:
             flags_mode=source.get("SENDLESS_FLAGS", "flagsmith"),
             flagsmith_environment_key=source.get("FLAGSMITH_ENVIRONMENT_KEY", "").strip(),
             flagsmith_api_url=source.get("FLAGSMITH_API_URL", "").strip(),
+            console_token=source.get("SENDLESS_CONSOLE_TOKEN", "").strip(),
         )
 
 
