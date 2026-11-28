@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block body %}
+<h2>Order placed</h2>
+<p>You paid ₹{{ paid }}{% if discount %} (₹{{ discount }} off){% endif %}. This was a demo: nothing was charged.</p>
+<p><a href="/">Back to the store</a></p>
+{% endblock %}

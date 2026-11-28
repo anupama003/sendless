@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+*.db
+*.db-*
+.env
+flagsmith-state.json
+.coverage
+*.egg-info/

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block body %}
+<h2>Messages</h2>
+<p class="muted">This inbox stands in for WhatsApp or email.</p>
+{% if not inbox %}<p>No messages.</p>{% endif %}
+{% for m in inbox %}
+<div class="bubble {{ m.channel }}">
+  <div class="muted">{{ m.channel|capitalize }}</div>
+  <p>{{ m.text }}</p>
+  <p><a href="/messages/open">Open my cart</a></p>
+  {% if m.opted_out %}<p class="muted">You won't get messages like this again.</p>
+  {% else %}<form method="post" action="/messages/stop"><button class="plain" type="submit">Stop these messages</button></form>{% endif %}
+</div>
+{% endfor %}
+{% endblock %}

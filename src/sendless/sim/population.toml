@@ -1,0 +1,29 @@
+# Pre-registered shopper population for SendLess.
+# Committed before the first experiment run; change it only in a new, visible commit.
+#
+# These numbers are ASSUMPTIONS, not measurements. They describe how a shopper
+# behaves; they never mention an arm or an outcome. Which nudge wins comes out
+# of these mechanisms, and `sendless sweep` shows where the decision flips when
+# the key assumption (how many shoppers are price-sensitive) changes.
+
+[shoppers]
+whatsapp_opt_in = 0.6     # share who tick "Send me updates on WhatsApp"
+checkout_now = 0.25       # buy straight away and never abandon (never enter the experiment)
+price_sensitive = 0.3     # only these shoppers change their behaviour for a discount
+max_items = 3             # each cart holds 1..max_items products
+
+[return]
+organic = 0.15            # come back to the cart on their own, message or not
+
+[message]
+read_whatsapp = 0.8
+read_email = 0.25
+click_reminder = 0.25           # read a reminder and tap it
+click_discount_sensitive = 0.5  # price-sensitive shopper reads a discount and taps it
+click_discount_other = 0.25     # everyone else treats a discount like a reminder
+opt_out_when_read = 0.03        # read any message and tap "Stop these messages"
+
+[buy_on_return]
+default = 0.55                    # shopper who isn't price-sensitive, back at the cart
+price_sensitive_full_price = 0.2
+price_sensitive_discount = 0.6

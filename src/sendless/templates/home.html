@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block body %}
+{% if not shopper %}
+<div class="card" style="max-width:460px">
+  <h2>Welcome</h2>
+  <p>This is a demo store running a live A/B test with Flagsmith. Nothing here costs money.</p>
+  <p class="muted">Add something to your cart and leave. If your cart sits idle, you may get a message, or nothing:
+     that's the experiment.</p>
+  <form method="post" action="/start">
+    <label><input type="checkbox" name="whatsapp_opt_in" value="true"> Send me updates on WhatsApp</label>
+    <p><button type="submit">Start shopping</button></p>
+  </form>
+</div>
+{% else %}
+<p class="muted">Cart: {{ cart_count }} item(s){% if has_message %} · <a href="/messages">You have a message</a>{% endif %}</p>
+<div class="grid">
+{% for p in products %}
+  <div class="card">
+    <strong>{{ p.name }}</strong>
+    <p>₹{{ p.price }}</p>
+    <form method="post" action="/cart/add"><input type="hidden" name="product_id" value="{{ p.id }}">
+      <button type="submit">Add to cart</button></form>
+  </div>
+{% endfor %}
+</div>
+{% endif %}
+{% endblock %}
