@@ -1,72 +1,58 @@
 {
   "version": "2.0.0",
+  "options": {
+    "env": { "PATH": "${workspaceFolder}/.venv/bin:${env:PATH}" }
+  },
   "tasks": [
-    {
-      "label": "1. Flagsmith CLI: install",
-      "type": "shell",
-      "command": "curl -fsSL https://get.flagsmith.com | sh && flagsmith --version",
-      "presentation": { "panel": "dedicated", "reveal": "always" },
-      "problemMatcher": []
-    },
-    {
-      "label": "2. Flagsmith: login and pick project",
-      "type": "shell",
-      "command": "flagsmith login && flagsmith init",
-      "presentation": { "panel": "dedicated", "reveal": "always", "focus": true },
-      "problemMatcher": []
-    },
-    {
-      "label": "3. Flagsmith: create and start the experiment",
-      "type": "shell",
-      "command": "sendless setup --start",
-      "presentation": { "panel": "dedicated", "reveal": "always" },
-      "problemMatcher": []
-    },
     {
       "label": "Store: real visitors (port 8000)",
       "type": "shell",
-      "command": "sendless serve --host 0.0.0.0 --port 8000",
-      "options": { "env": { "SENDLESS_ABANDON_AFTER_S": "120", "SENDLESS_DB": "real.db" } },
+      "command": "sendless serve --port 8000",
+      "options": {
+        "env": { "PATH": "${workspaceFolder}/.venv/bin:${env:PATH}", "SENDLESS_ABANDON_AFTER_S": "120", "SENDLESS_DB": "real.db" }
+      },
       "presentation": { "panel": "dedicated", "group": "stores", "reveal": "always" },
       "problemMatcher": []
     },
     {
       "label": "Store: simulation (port 8001)",
       "type": "shell",
-      "command": "sendless serve --host 0.0.0.0 --port 8001",
-      "options": { "env": { "SENDLESS_ABANDON_AFTER_S": "2", "SENDLESS_DB": "sim.db" } },
+      "command": "sendless serve --port 8001",
+      "options": {
+        "env": { "PATH": "${workspaceFolder}/.venv/bin:${env:PATH}", "SENDLESS_ABANDON_AFTER_S": "2", "SENDLESS_DB": "sim.db" }
+      },
       "presentation": { "panel": "dedicated", "group": "stores", "reveal": "always" },
       "problemMatcher": []
     },
     {
-      "label": "4. Start both stores",
+      "label": "1. Start both stores",
       "dependsOn": ["Store: real visitors (port 8000)", "Store: simulation (port 8001)"],
       "dependsOrder": "parallel",
       "problemMatcher": []
     },
     {
-      "label": "5. Simulate shoppers",
+      "label": "2. Simulate shoppers",
       "type": "shell",
       "command": "sendless simulate --url http://127.0.0.1:8001 --abandon-after 2 --shoppers ${input:shoppers} --seed ${input:seed}",
       "presentation": { "panel": "dedicated", "reveal": "always" },
       "problemMatcher": []
     },
     {
-      "label": "6. Verdict: simulated traffic",
+      "label": "3. Verdict: simulated traffic",
       "type": "shell",
       "command": "sendless verdict --db sim.db --source sim",
       "presentation": { "panel": "shared", "group": "read", "reveal": "always" },
       "problemMatcher": []
     },
     {
-      "label": "6. Verdict: real visitors",
+      "label": "3. Verdict: real visitors",
       "type": "shell",
       "command": "sendless verdict --db real.db --source real",
       "presentation": { "panel": "shared", "group": "read", "reveal": "always" },
       "problemMatcher": []
     },
     {
-      "label": "7. Sensitivity sweep (offline)",
+      "label": "4. Sensitivity sweep (offline)",
       "type": "shell",
       "command": "sendless sweep",
       "presentation": { "panel": "dedicated", "reveal": "always" },

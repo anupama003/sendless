@@ -52,125 +52,138 @@ If the holdout wins, the honest answer is "send less", which is where the name c
 | **Kill switch** | `nudges_enabled`. Turn it off and no shopper gets a message, and no new carts enter the experiment. |
 | **Experimentation** | Four metrics (Occurrence and Sum), including one guardrail. Bayesian lift, credible intervals and chance to be best are shown in the dashboard. |
 | **Events** | `track_event` uses the shopper's identity and is sent immediately (`max_buffer_items=1`). |
-| **Flagsmith CLI** | `sendless setup` creates the flags, metrics and experiment with **your own `flagsmith login`**. SendLess never handles an admin key. |
+| **Setup** | Everything is created in the Flagsmith dashboard (see the [setup guide](#setup-guide-runs-on-localhost)). Alternatively, `sendless setup` creates the flags, metrics and experiment through the Flagsmith CLI with **your own `flagsmith login`**. |
 | **Rollout** | The winner is rolled out on the same flag. From then on, the flag still decides every abandoned cart. |
 
 ---
 
-## Run it in GitHub Codespaces (recommended)
+## Setup guide (runs on localhost)
 
-The repo includes a dev container and a task for every step, so nothing needs installing on your machine.
+Part A happens in the Flagsmith dashboard and Part B on your machine. **Do Part A first, because Flagsmith can take a few hours to process the very first event.**
 
-1. **Add the key as a secret first.** Go to GitHub → **Settings → Codespaces → Secrets → New secret**, name it `FLAGSMITH_ENVIRONMENT_KEY`, and give this repo access. Every terminal in the Codespace then has it, so you need no `.env`.
-2. **Open the Codespace.** On the repo, click **Code → Codespaces → Create codespace on main**. The dependencies install on their own.
-3. **Run the tasks.** Press `Ctrl/Cmd+Shift+P`, choose **Tasks: Run Task**, and run each of these in order. Each one opens its own named terminal tab.
+### Part A: Flagsmith dashboard (about 40 minutes)
 
-| Task | What it does | Run it |
-|---|---|---|
-| `1. Flagsmith CLI: install` | installs the `flagsmith` command | once |
-| `2. Flagsmith: login and pick project` | your own login, then pick the project and environment | once |
-| `3. Flagsmith: create and start the experiment` | flags, metrics and experiment | once |
-| `4. Start both stores` | real-visitor store on **8000** (abandons after 120 s) and simulation store on **8001** (after 2 s), side by side | keep running |
-| `5. Simulate shoppers` | sends shoppers through the 8001 store; asks how many and for a seed | repeat with a new seed |
-| `6. Verdict: simulated traffic` / `6. Verdict: real visitors` | local read-out from `sim.db` or `real.db` | whenever |
-| `7. Sensitivity sweep (offline)` | the sweep table; nothing is sent to Flagsmith | once, for the README and video |
+**A1. Project and warehouse**
+1. At [app.flagsmith.com](https://app.flagsmith.com), create a project called `sendless`. Do everything below in its **Development** environment.
+2. Go to **Environment Settings → Warehouse**, select **Flagsmith**, click **Enable** and confirm. Then click **Send your first event**.
+   - The status moves from *Pending Connection* to *Connected*. This can take a few hours, but you can carry on meanwhile.
+   - You can't create an experiment until the warehouse is enabled.
+3. Open **SDK Keys** and copy the **client-side environment key**. You'll need it in step B2.
 
-Both stores send events to the same Flagsmith experiment, and the `source` trait keeps the two kinds of traffic apart.
+**A2. Flags.** Go to **Features → Create Feature**. Names and values must match exactly, including case.
 
-**To share the store with real visitors:**
-1. In the **Ports** tab, right-click port 8000 and set **Port visibility → Public**.
-2. Share the `…-8000.app.github.dev` address.
+| Flag | Type | Enabled | Value |
+|---|---|---|---|
+| `nudges_enabled` | standard | on | leave empty (this is the kill switch) |
+| `nudge_channel` | standard | on | `whatsapp` |
+| `discount_percent` | standard | on | `10` |
+| `cart_nudge` | multivariate | on | `reminder` (the control) |
 
-A Codespace stops after a period of inactivity: 30 minutes by default, and you can raise it to 240 under GitHub **Settings → Codespaces → Default idle timeout**. If you need the link to stay up all day, deploy the `Dockerfile` instead (step 5 below).
+On `cart_nudge`, add two variations:
+- value `holdout`, **key** `holdout`
+- value `discount`, **key** `discount`
 
-**To pin a terminal:** right-click its tab, choose **Move Terminal into Editor Area**, then right-click the editor tab and choose **Pin**. The two stores are good ones to pin.
+Leave both at 0% weight, because the experiment sets the split. A variation without a key records no exposures.
 
-## Build guide
+**A3. Segment for WhatsApp consent**
+1. Go to **Segments → Create Segment** and name it `no_whatsapp_consent`. Add one rule: trait `whatsapp_opt_in`, *Exactly Matches (=)*, value `false`.
+2. Go to **Features → `nudge_channel` → Segment Overrides**. Add `no_whatsapp_consent`, enable it, and set the value to `email`.
 
-Outside Codespaces, follow these steps in this order. **Step 1 comes first because Flagsmith can take hours to process the first events.**
+**A4. Metrics.** Go to **Metrics → Create Metric** and create these four. Event names are case-sensitive, and an event that matches no metric is silently ignored.
 
-### 0. Install (2 minutes)
+| Name | Event | Measure | Direction |
+|---|---|---|---|
+| Revenue per abandoned cart | `revenue` | Sum | higher is better |
+| Came back to cart | `returned_to_cart` | Occurrence | higher is better |
+| Orders from abandoned carts | `order_placed` | Occurrence | higher is better |
+| Opted out of messages | `opted_out` | Occurrence | lower is better |
+
+**A5. Experiment.** Go to **Experiments → Create Experiment**.
+1. **Setup:** give it a name, paste the hypothesis from [The experiment](#the-experiment), and pick the flag `cart_nudge`.
+2. **Rollout:** set it to 100%, then click **Split evenly**. That gives `holdout` 33%, `discount` 33% and `reminder` 34%.
+3. **Measurement:** make **Revenue per abandoned cart** the primary metric, expected direction *increase*. If the wizard lets you add more metrics, add the other three; *Opted out* takes *should not increase*.
+4. **Review & Launch:** click **Create Experiment**, which starts it right away.
+
+> **Optional shortcut instead of A2, A4 and A5:** with the [Flagsmith CLI](https://docs.flagsmith.com/integrating-with-flagsmith/CLI) logged in (`flagsmith login && flagsmith init`), run `sendless setup --start`. It doesn't create the segment, so A3 is still a dashboard step. Use either the dashboard or the CLI, not both, or the metrics end up duplicated.
+
+### Part B: Run it on localhost (about 15 minutes)
+
+**B1. Install.** You need Python 3.11 or newer and git.
 
 ```bash
+git clone https://github.com/anupama003/sendless.git
+cd sendless
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
+pytest                       # 77 tests, no network or keys needed
+```
+
+**B2. Configure.**
+
+```bash
 cp .env.example .env
-pytest                 # 77 tests, no network or keys needed
 ```
 
-### 1. Flagsmith project and warehouse (10 minutes, then the clock runs)
+Open `.env` and set `FLAGSMITH_ENVIRONMENT_KEY` to the key from A1. `.env` is git-ignored.
 
-1. In [Flagsmith](https://app.flagsmith.com), create a project, for example `sendless`. Use its **Development** environment.
-2. Connect the warehouse that Experimentation needs (Flagsmith's managed warehouse is the quickest option).
-3. Copy the environment's **client-side SDK key** into `.env` as `FLAGSMITH_ENVIRONMENT_KEY`.
+To try the store with no Flagsmith account, set `SENDLESS_FLAGS=local`. Arms are then assigned locally and nothing is sent.
 
-### 2. Flags, metrics and experiment (5 minutes)
+**B3. Open one terminal per job.** You need three, and there are two ways to get them.
+
+*Option 1: VS Code tasks.* Open the folder in VS Code, press `Cmd/Ctrl+Shift+P`, choose **Tasks: Run Task**, and pick a task. Each opens its own named terminal tab, and the tasks find `.venv` on their own.
+
+| Task | What it does |
+|---|---|
+| `1. Start both stores` | real-visitor store at <http://127.0.0.1:8000> (a cart counts as abandoned after 120 s), and the simulation store at <http://127.0.0.1:8001> (after 2 s), side by side. Leave them running. |
+| `2. Simulate shoppers` | sends simulated shoppers through the 8001 store. It asks how many and for a seed; use a new seed for fresh shoppers. |
+| `3. Verdict: simulated traffic` / `3. Verdict: real visitors` | the local read-out from `sim.db` or `real.db` |
+| `4. Sensitivity sweep (offline)` | reruns the experiment for different shares of price-sensitive shoppers; nothing is sent to Flagsmith |
+
+To pin a terminal, right-click its tab and choose **Move Terminal into Editor Area**. Then right-click the editor tab and choose **Pin**.
+
+*Option 2: terminal tabs.* Open three tabs (`Cmd+T` in Terminal or iTerm). In each one, run `cd sendless && source .venv/bin/activate` first, then:
 
 ```bash
-brew install Flagsmith/tap/flagsmith      # or: curl -fsSL https://get.flagsmith.com | sh
-flagsmith login && flagsmith init         # pick the sendless project and environment
-sendless setup --start
+# Tab 1: the store for real visitors
+SENDLESS_ABANDON_AFTER_S=120 SENDLESS_DB=real.db sendless serve --port 8000
 ```
 
-This creates `cart_nudge` (control `reminder`, variants `holdout` and `discount`), `nudge_channel`, `discount_percent` (10), `nudges_enabled`, the four metrics and the experiment, then starts it. The IDs are saved in `flagsmith-state.json`, so running it again creates nothing new.
-
-### 3. Segment override (2 minutes, in the dashboard)
-
-1. **Segments → Create segment** `no_whatsapp_consent`, with the rule: trait `whatsapp_opt_in` *Exactly matches* `false`.
-2. **Features → `nudge_channel` → Segment overrides**: add `no_whatsapp_consent`, enable it, and set the value to `email`.
-
-### 4. Try it yourself (5 minutes)
-
 ```bash
-SENDLESS_ABANDON_AFTER_S=20 sendless serve
-```
-
-1. Open <http://127.0.0.1:8000> and add something to the cart.
-2. Wait 20 seconds, then open **Messages**. You'll see a reminder, a discount, or nothing, depending on your arm.
-3. Tap the link and place the order.
-4. In Flagsmith, the identity appears with its traits, and the events arrive.
-
-### 5. Deploy publicly and share (20 minutes)
-
-The `Dockerfile` runs on any container host (Render, Railway, Fly.io). Set these environment variables on the host:
-
-- `FLAGSMITH_ENVIRONMENT_KEY`
-- `SENDLESS_ABANDON_AFTER_S=120`
-
-To keep the database across restarts, mount a disk at `/data`. Then share the link so real visitors join the experiment. Their identities carry `source=real`.
-
-### 6. Simulated traffic (about 15 minutes per 600 shoppers)
-
-Run a second copy of the app locally with a short abandonment window. It uses the **same Flagsmith environment and experiment**:
-
-```bash
+# Tab 2: the store for simulated shoppers
 SENDLESS_ABANDON_AFTER_S=2 SENDLESS_DB=sim.db sendless serve --port 8001
-sendless simulate --url http://127.0.0.1:8001 --abandon-after 2 --shoppers 600
 ```
 
-Wait for the run to finish, then you can repeat it. Use a new `--seed` for fresh shoppers.
+```bash
+# Tab 3: send shoppers, then read the results
+sendless simulate --url http://127.0.0.1:8001 --abandon-after 2 --shoppers 600 --seed 1
+sendless verdict --db sim.db --source sim
+```
 
-### 7. Read the results
+**B4. Check it works (about 5 minutes)**
+1. **Try it yourself.** Open <http://127.0.0.1:8000> and add something to the cart. After 2 minutes, open **Messages**: you'll see a reminder, a discount, or nothing.
+2. **Send a test batch.** Simulate 30 shoppers. The output should show no `error` lines.
+3. **Check Flagsmith.** Under **Identities**, `s-…` shoppers appear with the traits `whatsapp_opt_in`, `cart_value` and `source`.
+4. **Check the segment.** Open a shopper whose `whatsapp_opt_in` is `false`: `nudge_channel` should show `email`. If it shows `whatsapp`, change the segment rule's value to `False` and check again.
+5. **Check the kill switch (optional).** Turn off `nudges_enabled` and simulate 5 shoppers. They finish as "not in experiment". Then turn it back on.
 
-- **Flagsmith dashboard → Experiments.** Look at lift, credible intervals, chance to be best, and the opt-out guardrail.
-- **Local cross-check** from the app's own database:
+**B5. Run the experiment.** Simulate 600 shoppers, then repeat with new seeds if you want more data. Both stores send events to the same Flagsmith experiment, and the `source` trait (`real` or `sim:main`) keeps the two kinds of traffic apart.
 
+**B6. Let real people in.** Nobody else can reach `localhost`. Pick one way to share the store:
+- **A quick tunnel from your laptop** (stays up while your laptop is on):
   ```bash
-  SENDLESS_DB=sim.db sendless verdict --source sim
-  sendless verdict --source real            # on the deployed database
+  brew install cloudflared
+  cloudflared tunnel --url http://127.0.0.1:8000
   ```
+  Share the `https://…trycloudflare.com` address it prints.
+- **A GitHub Codespace** on this repo, using the same steps. In the **Ports** tab, set port 8000 to **Public**. It stops after 30 idle minutes by default.
+- **A container host:** deploy the `Dockerfile` (Render, Railway, Fly.io) with `FLAGSMITH_ENVIRONMENT_KEY` and `SENDLESS_ABANDON_AFTER_S=120`. Mount a disk at `/data` to keep the database.
 
-- **Sensitivity sweep.** This runs offline: nothing is sent to Flagsmith. It reruns the whole experiment through the real app for each assumed share of price-sensitive shoppers:
+**B7. Read the results**
+- **In Flagsmith:** open **Experiments**, then the experiment, and click **Refresh results** (at most every 5 minutes). Each arm shows *Collecting data* until it has 50 identities. After that it shows lift, the 95% credible interval, win probability and chance to be best.
+- **Locally:** run the `3. Verdict` tasks. Read the verdict once, after the planned traffic.
+- **The sensitivity sweep:** `sendless sweep`, about 3 minutes, offline.
 
-  ```bash
-  sendless sweep
-  ```
-
-### 8. Ship the winner
-
-1. In the dashboard, click **End experiment** and roll out the winning value on `cart_nudge`.
-2. New abandoned carts now get the winner, with no redeploy.
-3. To show the kill switch, turn `nudges_enabled` off. The next abandoned cart gets no message.
+**B8. Ship the winner.** On the experiment page, click **End Experiment** and choose the winning variation. It becomes `cart_nudge`'s value for every new abandoned cart, with no redeploy. An ended experiment can't be restarted, so do this last.
 
 ---
 
