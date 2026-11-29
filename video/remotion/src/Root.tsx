@@ -6,6 +6,7 @@ import { RACE_FRAMES, RaceSplit } from "./scenes/RaceSplit";
 import { FullVideo } from "./full/FullVideo";
 import { TOTAL_FRAMES } from "./full/timeline";
 import { SHORT_FRAMES, STORY_FRAMES, StoryShort, StoryVideo } from "./story/StoryVideo";
+import { THUMB_FRAME, Thumbnail } from "./thumbnail/Thumbnail";
 
 const FPS = 30;
 const ASPECTS = [
@@ -23,6 +24,7 @@ const SCENES = [
 /** Every scene in every aspect: e.g. "RaceSplit-16x9", "ProofStack-9x16". Layouts adapt to the frame. */
 export const RemotionRoot: React.FC = () => (
   <>
+    <Composition id="Thumbnail" component={Thumbnail} durationInFrames={THUMB_FRAME + 1} fps={FPS} width={1920} height={1080} />
     <Composition id="StoryShort" component={StoryShort} durationInFrames={SHORT_FRAMES} fps={FPS} width={1920} height={1080} />
     <Composition id="StoryVideo" component={StoryVideo} durationInFrames={STORY_FRAMES} fps={FPS} width={1920} height={1080} />
     <Composition id="FullVideo" component={FullVideo} durationInFrames={TOTAL_FRAMES} fps={FPS} width={1920} height={1080} />
