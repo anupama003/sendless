@@ -1,0 +1,45 @@
+# Send the simulated crowd to the shop from GitHub's machines, so the traffic
+# comes from other computers on the internet and not from the laptop running
+# the shop. Start it from the Actions tab: "Outside crowd" > "Run workflow".
+#
+# No secrets are needed. The crowd only uses the public link, like a visitor;
+# the shop on the laptop is the only thing that talks to Flagsmith.
+name: Outside crowd
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: "The shop's public link (the address in public-url.txt)"
+        required: true
+      shoppers:
+        description: "Shoppers per machine (3 machines run at once)"
+        default: "100"
+      abandon_after:
+        description: "The shop's SENDLESS_ABANDON_AFTER_S"
+        default: "60"
+
+permissions:
+  contents: read
+
+jobs:
+  crowd:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [101, 202, 303]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install .
+      - name: Send the crowd
+        env:
+          SHOP_URL: ${{ inputs.url }}
+          SHOPPERS: ${{ inputs.shoppers }}
+          ABANDON_AFTER: ${{ inputs.abandon_after }}
+        # Each machine sends a third of crowd.toml's 20 arrivals a minute, so together they match it.
+        run: sendless crowd --url "$SHOP_URL" --shoppers "$SHOPPERS" --abandon-after "$ABANDON_AFTER" --rate 7 --seed ${{ matrix.seed }}

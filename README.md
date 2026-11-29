@@ -14,6 +14,8 @@
 
 Built for **Toggle Wars: the Flagsmith Experimentation Hackathon** (Track 1, "Test Something Real").
 
+**New here?** [SendLess, in plain words](docs/the-story.md) explains the problem, the test, a shopper's journey and what is real and what is pretend, without jargon.
+
 ---
 
 ## The experiment
@@ -126,7 +128,7 @@ git clone https://github.com/anupama003/sendless.git
 cd sendless
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
-pytest                       # 101 tests, no network or keys needed
+pytest                       # 110 tests, no network or keys needed
 ```
 
 **B2. Configure.**
@@ -182,14 +184,21 @@ sendless verdict --db sim.db --source sim:v2
 **B6. Run the experiment.** Simulate 600 shoppers, then repeat with new seeds if you want more data. Both stores send events to the same Flagsmith experiment, and the `source` trait (`real` or `sim:v2`) keeps the two kinds of traffic apart.
 
 **B7. Let real people in.** Nobody else can reach `localhost`. Pick one way to share the store:
-- **A quick tunnel from your laptop** (stays up while your laptop is on):
+- **A self-healing link from your laptop** (stays up while your laptop is on):
   ```bash
   brew install cloudflared
-  cloudflared tunnel --protocol http2 --url http://127.0.0.1:8000
+  scripts/public-link.sh 8000
   ```
-  Share the `https://…trycloudflare.com` address it prints. Quick-tunnel addresses change every restart and can expire, so check the link before you post it. `--protocol http2` avoids networks that block QUIC.
-- **A GitHub Codespace** on this repo, using the same steps. In the **Ports** tab, set port 8000 to **Public**. It stops after 30 idle minutes by default. The VS Code task `Public tunnel to the shop (port 8000)` runs the cloudflared command for you.
+  It opens a free Cloudflare quick tunnel and writes the `https://…trycloudflare.com` address to `public-url.txt`. Quick tunnels get dropped after a few hours, so the script checks the link every 30 seconds and opens a new one if it stops answering. **The address changes when that happens**, so read it from `public-url.txt` before you share it.
+- **A GitHub Codespace** on this repo, using the same steps. In the **Ports** tab, set port 8000 to **Public**. It stops after 30 idle minutes by default. The VS Code task `Public link to the shop (port 8000, self-healing)` runs the script for you.
 - **A container host:** deploy the `Dockerfile` (Render, Railway, Fly.io) with `FLAGSMITH_ENVIRONMENT_KEY` and `SENDLESS_ABANDON_AFTER_S=120`. Mount a disk at `/data` to keep the database.
+
+**B7b. No real visitors yet? Send a crowd through the public link.** `sendless crowd` sends a varied crowd of simulated shoppers in through the public link, the same way a visitor arrives. There are four kinds of shopper with different behaviour, five devices and five languages, as browser headers only. They arrive one at a time at random moments, about 20 a minute, and pause between clicks like people do. Everything is in [crowd.toml](src/sendless/sim/crowd.toml), and every number in it is an assumption.
+```bash
+sendless crowd --abandon-after 60 --shoppers 300 --seed 2026     # reads the link from public-url.txt
+sendless verdict --db real.db --source sim:crowd
+```
+To send it from other computers on the internet, open the repo's **Actions** tab, choose **Outside crowd**, click **Run workflow** and paste the link. Three GitHub machines each send a share of the crowd. They need no secrets. The crowd is always labelled `sim:...`; the tool refuses any label that doesn't start with `sim:`. It shows up in the console under **Simulated crowd (public link)** and never under **Real visitors**.
 
 **B8. Read the results**
 - **In Flagsmith:** open **Experiments**, then the experiment, and click **Refresh results** (at most every 5 minutes). Each arm shows *Collecting data* until it has 50 identities. After that it shows lift, the 95% credible interval, win probability and chance to be best.
@@ -278,6 +287,29 @@ What this does and doesn't show:
 - **The decision is KEEP.** The discount leads by about ₹96 per cart, but an 89% chance is below the 95% bar, so the rule says keep the reminder. That's the rule doing its job, not a failure.
 - **It isn't evidence about real shoppers.** The population is an assumption (see the sources table). Its only output is the traffic a real test would need: about 1,200 abandoned carts per arm to settle discount against reminder.
 
+### Simulated crowd through the public link (`sim:crowd`)
+
+300 crowd shoppers, seed 2026, sent by `sendless crowd` from this laptop through the public Cloudflare link into the store on port 8000. That store uses a 60-second abandonment window and the live Flagsmith experiment, and shoppers arrived at about 19 a minute over 15 minutes. The mix was 98 busy browsers, 80 deal hunters, 68 first-timers and 54 loyal regulars, on 5 kinds of device. There were 0 errors. The table also includes the 3 abandoned bags from a 6-shopper smoke test labelled `sim:crowd-smoke`. Output of `sendless verdict --db real.db --source sim:crowd`, as printed:
+
+```text
+arm         carts  came back  ordered  ₹ paid/cart  ₹ net/cart  opt-out  ₹ discount  ₹ messages  P(net > reminder)
+holdout        59      11.9%     6.8%          152       152.4     0.0%           0           0                29%
+reminder       85      24.7%    10.6%          205       204.6     4.7%           0          44
+discount       57      28.1%    14.0%          187       186.9     5.3%         959          30                42%
+
+KEEP: Nothing beats the reminder on net revenue per abandoned cart with 95% confidence.
+To confirm today's holdout-vs-reminder gap in a real test (80% power): 2,246 abandoned carts per arm.
+To confirm today's discount-vs-reminder gap in a real test (80% power): 17,595 abandoned carts per arm.
+```
+
+How to read it:
+- **The discount brings back the most shoppers but doesn't earn the most.** It brings back 28%, against 25% for the reminder, but it earns less per bag. Two things cause that.
+  - **The 10% is given to everyone who orders**, including loyal regulars who would have paid full price. That's the "attributed revenue" trap from the top of this page.
+  - **Luck in what was in the bags.** Discount orders averaged about ₹1,335, against ₹1,934 for reminder orders. The 10% explains only about ₹150 of that gap. The rest is chance in which products ended up in the bags, which is what you'd expect with about 30 orders per arm.
+- **Messages hurt more here.** About 5% of messaged shoppers opted out, because busy browsers get annoyed twice as often in [crowd.toml](src/sendless/sim/crowd.toml). The holdout's chance of beating the reminder rose from 4% to 29%.
+- **Nothing is proven, and the rule says so.** With about 60–85 bags per arm, it keeps the reminder. Telling discount and reminder apart in this kind of crowd would take about 17,600 abandoned bags per arm. A small shop would rather not run its discount on a hunch for that long.
+- **Uneven split:** the reminder arm got 85 bags against 57–59 for the others. That is unlikely to be luck under an even split (p ≈ 0.03), so check the variant weights on the `cart_nudge` experiment in Flagsmith.
+
 ### Real visitors (`source = real`)
 
 > Fill this in from `sendless verdict --db real.db --source real` once real people have used the tunnel link. **Don't** copy numbers from anywhere else.
@@ -310,7 +342,7 @@ shopper taps link / comes back / buys / opts out ─► returned_to_cart · orde
 | [nudges.py](src/sendless/nudges.py) | background worker: finds idle carts, asks Flagsmith, delivers the message |
 | [flags.py](src/sendless/flags.py) | Flagsmith calls, and `LocalFlags` for dry runs |
 | [store.py](src/sendless/store.py) | SQLite: shoppers, carts, one experiment row per abandoned cart |
-| [sim/](src/sendless/sim) | pre-registered population, shopper behaviour, HTTP driver, sweep |
+| [sim/](src/sendless/sim) | pre-registered population, shopper behaviour, HTTP driver, sweep, and the outside crowd ([crowd.py](src/sendless/sim/crowd.py), [crowd.toml](src/sendless/sim/crowd.toml)) |
 | [verdict.py](src/sendless/verdict.py) | local Bayesian read-out and the decision rule |
 | [setup_flagsmith.py](src/sendless/setup_flagsmith.py) | flags, metrics and experiment through the Flagsmith CLI |
 
@@ -338,5 +370,5 @@ The experiment, flags and events stay the same. Only the ends change:
 - **Several comparisons.** Two challengers are compared against the control at 95%, with no correction for multiple comparisons. Treat a borderline result as "collect more data".
 
 ```bash
-pytest --cov      # 101 tests, about 93% line coverage
+pytest --cov      # 110 tests, about 93% line coverage
 ```

@@ -37,9 +37,14 @@ TILES = (  # product tile backgrounds, cycled across the catalogue
 )
 
 
-def _source(request: Request) -> str:
-    value = request.headers.get(SOURCE_HEADER, "real").strip().lower()
+def traffic_source(header: str | None) -> str:
+    """The label a shopper is filed under: the simulator's header if it is well formed, otherwise 'real'."""
+    value = (header or "real").strip().lower()
     return value if _SOURCE.match(value) else "real"
+
+
+def _source(request: Request) -> str:
+    return traffic_source(request.headers.get(SOURCE_HEADER))
 
 
 def _discount_unlocked(exposure: Exposure | None) -> bool:

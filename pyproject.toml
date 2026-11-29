@@ -28,7 +28,7 @@ sendless = "sendless.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-sendless = ["templates/*.html", "sim/population.toml"]
+sendless = ["templates/*.html", "sim/population.toml", "sim/crowd.toml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

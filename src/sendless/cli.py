@@ -1,4 +1,4 @@
-"""`sendless serve | setup | simulate | sweep | verdict`."""
+"""`sendless serve | setup | simulate | crowd | sweep | verdict`."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ import logging
 import os
 import sys
 from collections.abc import Sequence
+from dataclasses import replace
 from pathlib import Path
 
 from sendless.config import DEFAULT_ABANDON_AFTER_S, ConfigError, Settings, load_dotenv
@@ -45,6 +46,40 @@ def _simulate(args: argparse.Namespace) -> int:
                        args.abandon_after, args.concurrency, args.seed)
     for outcome, count in summary.outcomes.most_common():
         print(f"{count:>6}  {outcome}")
+    return 1 if summary.errors else 0
+
+
+PUBLIC_URL_FILE = Path("public-url.txt")  # written by scripts/public-link.sh
+
+
+def _crowd_url(url: str | None) -> str:
+    if url:
+        return url
+    if PUBLIC_URL_FILE.exists() and PUBLIC_URL_FILE.read_text(encoding="utf-8").strip():
+        return PUBLIC_URL_FILE.read_text(encoding="utf-8").strip()
+    raise ValueError("no --url given and no public-url.txt; start scripts/public-link.sh or pass --url")
+
+
+def _crowd(args: argparse.Namespace) -> int:
+    from sendless.sim.crowd import load_crowd, run_crowd
+    from sendless.sim.model import load_population
+
+    url = _crowd_url(args.url)
+    base = load_population(args.population)
+    crowd = load_crowd(args.crowd, base)
+    if args.rate is not None:
+        if args.rate <= 0:
+            raise ValueError("--rate must be above 0")
+        crowd = replace(crowd, arrivals_per_minute=args.rate)
+    minutes = args.shoppers / crowd.arrivals_per_minute * args.pace
+    print(f"Sending {args.shoppers} crowd shoppers ({args.source}) to {url}, arriving over about {minutes:.0f} min.")
+    summary = run_crowd(url, crowd, base, args.shoppers, args.abandon_after, args.concurrency, args.seed,
+                        args.pace, args.source)
+    for title, counts in (("Who came", summary.segments), ("On what", summary.devices),
+                          ("What happened", summary.outcomes)):
+        print(f"\n{title}:")
+        for name, count in counts.most_common():
+            print(f"{count:>6}  {name}")
     return 1 if summary.errors else 0
 
 
@@ -100,6 +135,21 @@ def build_parser() -> argparse.ArgumentParser:
                           help="the app's SENDLESS_ABANDON_AFTER_S, so shoppers know how long to wait")
     simulate.add_argument("--population", type=Path, default=population)
     simulate.set_defaults(run=_simulate)
+
+    crowd = commands.add_parser("crowd", help="send a varied, paced crowd of simulated shoppers to the public link")
+    crowd.add_argument("--url", help="the shop's public link (default: public-url.txt)")
+    crowd.add_argument("--shoppers", type=int, default=300)
+    crowd.add_argument("--concurrency", type=int, default=100)
+    crowd.add_argument("--seed", type=int, default=1)
+    crowd.add_argument("--rate", type=float, help="arrivals per minute (default: crowd.toml)")
+    crowd.add_argument("--pace", type=float, default=1.0, help="1 = people's speed, 0.5 = twice as fast, 0 = instant")
+    crowd.add_argument("--source", default="sim:crowd", help="traffic label; must start with 'sim:'")
+    crowd.add_argument("--abandon-after", type=float,
+                       default=float(os.environ.get("SENDLESS_ABANDON_AFTER_S", DEFAULT_ABANDON_AFTER_S)),
+                       help="the shop's SENDLESS_ABANDON_AFTER_S (60 for the real-visitor store)")
+    crowd.add_argument("--crowd", type=Path, default=Path(__file__).parent / "sim" / "crowd.toml")
+    crowd.add_argument("--population", type=Path, default=population)
+    crowd.set_defaults(run=_crowd)
 
     sweep = commands.add_parser("sweep", help="re-run the experiment offline for several price-sensitive shares")
     sweep.add_argument("--param", default="price_sensitive", choices=SWEEPABLE,

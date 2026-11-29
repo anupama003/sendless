@@ -52,10 +52,24 @@
       "problemMatcher": []
     },
     {
-      "label": "Public tunnel to the shop (port 8000)",
+      "label": "Public link to the shop (port 8000, self-healing)",
       "type": "shell",
-      "command": "cloudflared tunnel --no-autoupdate --protocol http2 --url http://127.0.0.1:8000",
+      "command": "scripts/public-link.sh 8000",
       "presentation": { "panel": "dedicated", "reveal": "always" },
+      "problemMatcher": []
+    },
+    {
+      "label": "5. Crowd through the public link",
+      "type": "shell",
+      "command": "sendless crowd --abandon-after 60 --shoppers ${input:shoppers} --seed ${input:seed}",
+      "presentation": { "panel": "dedicated", "reveal": "always" },
+      "problemMatcher": []
+    },
+    {
+      "label": "3. Verdict: crowd",
+      "type": "shell",
+      "command": "sendless verdict --db real.db --source sim:crowd",
+      "presentation": { "panel": "shared", "group": "read", "reveal": "always" },
       "problemMatcher": []
     },
     {

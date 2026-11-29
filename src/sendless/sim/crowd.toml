@@ -1,0 +1,89 @@
+# The outside crowd for SendLess: who shows up, on what, and how fast.
+#
+# This is SIMULATED traffic. `sendless crowd` labels every shopper `sim:crowd`
+# and refuses any label that doesn't start with `sim:`, so none of it can be
+# counted as real visitors.
+#
+# Segments change HOW people behave: each one overrides some numbers from
+# population.toml (anything not listed keeps the population.toml value).
+# Devices and languages change only the browser headers each request carries.
+# They make the traffic look like a mix of phones and laptops, but no shopper
+# behaves differently because of them, and the verdict never reads them.
+#
+# Every number here is an ASSUMPTION.
+
+[timing]
+arrivals_per_minute = 20          # on average; the gap between two arrivals is random
+think_seconds = [1.0, 6.0]        # pause before each click, drawn per click
+return_after_seconds = [2.0, 40.0]  # how long after the message arrives they act on it
+
+[[segment]]
+name = "deal hunter"              # compares prices, waits for an offer
+share = 0.25
+price_sensitive = 0.8
+checkout_now = 0.20
+organic_return = 0.10
+
+[[segment]]
+name = "loyal regular"            # knows the shop, often finishes anyway
+share = 0.20
+price_sensitive = 0.10
+checkout_now = 0.45
+organic_return = 0.35
+buy_default = 0.70
+
+[[segment]]
+name = "busy browser"             # fills a bag between other things, easy to lose
+share = 0.30
+read_email = 0.15
+organic_return = 0.08
+annoyance_when_read = 0.08
+
+[[segment]]
+name = "first-timer"              # the calibrated population.toml shopper, unchanged
+share = 0.25
+
+[[device]]
+name = "Android phone, Chrome"
+share = 0.50
+user_agent = "Mozilla/5.0 (Linux; Android 14; SM-A546E) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Mobile Safari/537.36"
+
+[[device]]
+name = "iPhone, Safari"
+share = 0.20
+user_agent = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1"
+
+[[device]]
+name = "Android phone, Samsung Internet"
+share = 0.08
+user_agent = "Mozilla/5.0 (Linux; Android 14; SM-S921B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/26.0 Chrome/122.0.0.0 Mobile Safari/537.36"
+
+[[device]]
+name = "Windows laptop, Chrome"
+share = 0.14
+user_agent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Safari/537.36"
+
+[[device]]
+name = "Mac, Safari"
+share = 0.08
+user_agent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15"
+
+[[language]]
+code = "en-IN,en;q=0.9"
+share = 0.45
+
+[[language]]
+code = "hi-IN,hi;q=0.9,en;q=0.8"
+share = 0.30
+
+[[language]]
+code = "ta-IN,ta;q=0.9,en;q=0.8"
+share = 0.08
+
+[[language]]
+code = "te-IN,te;q=0.9,en;q=0.8"
+share = 0.08
+
+[[language]]
+code = "bn-IN,bn;q=0.9,en;q=0.8"
+share = 0.09

@@ -24,7 +24,8 @@ from sendless.store import Exposure, Store
 from sendless.verdict import MIN_CARTS_PER_ARM, WIN_THRESHOLD, Verdict, decide, select
 
 logger = logging.getLogger(__name__)
-SOURCES = (("sim:v2", "Simulated (calibrated)"), ("real", "Real visitors"), ("", "All traffic"))
+SOURCES = (("sim:v2", "Simulated (calibrated)"), ("sim:crowd", "Simulated crowd (public link)"),
+           ("real", "Real visitors"), ("", "All traffic"))
 _PROXY_HEADERS = ("x-forwarded-for", "forwarded", "cf-connecting-ip", "x-real-ip")
 _LOOPBACK = frozenset({"127.0.0.1", "::1", "localhost", "testclient"})
 _LOCAL_HOSTS = frozenset({"127.0.0.1", "localhost", "::1", "[::1]", "testserver"})  # blocks DNS rebinding

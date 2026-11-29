@@ -13,7 +13,7 @@ import tempfile
 import threading
 import time
 from collections import Counter
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
@@ -43,30 +43,45 @@ def _ok(response: httpx.Response) -> httpx.Response:
     return response
 
 
-def _wait_for_abandonment(client: httpx.Client, wait_s: float) -> dict:
+def _wait_for_abandonment(client: httpx.Client, wait_s: float, poll_s: float) -> dict:
     deadline = time.monotonic() + wait_s
     while time.monotonic() < deadline:
         state = _ok(client.get("/messages", params={"format": "json"})).json()
         if state.get("cart") in (CART_ABANDONED, CART_FAILED):
             return state
-        time.sleep(POLL_INTERVAL_S)
+        time.sleep(poll_s)
     raise SimulationError("the app never treated the idle cart as abandoned")
 
 
-def visit(client: httpx.Client, persona: Persona, pop: Population, wait_s: float) -> str:
-    """One shopper's whole visit. Returns what happened, for the run summary."""
+def _no_pause(step: str) -> None:
+    """Default pacing: go straight to the next click."""
+
+
+def visit(client: httpx.Client, persona: Persona, pop: Population, wait_s: float,
+          pause: Callable[[str], None] = _no_pause, poll_s: float = POLL_INTERVAL_S) -> str:
+    """One shopper's whole visit. Returns what happened, for the run summary.
+
+    `pause(step)` runs before each click ("browse") and before acting on a message
+    ("return"), so a caller can make shoppers take their time like people do.
+    """
+    _ok(client.get("/"))
     _ok(client.post("/start", data={"whatsapp_opt_in": "true"} if persona.whatsapp_opt_in else {}))
     for product_id in persona.products:
+        pause("browse")
         _ok(client.post("/cart/add", data={"product_id": product_id}))
+    pause("browse")
+    _ok(client.get("/cart"))  # a look at the bag before paying or leaving (no exposure yet, so nothing is tracked)
     if persona.checkout_now:
+        pause("browse")
         _ok(client.post("/checkout"))
         return "bought without abandoning"
-    state = _wait_for_abandonment(client, wait_s)
+    state = _wait_for_abandonment(client, wait_s, poll_s)
     if state["cart"] == CART_FAILED:
         return "not in experiment (kill switch or decision error)"
     inbox = state.get("messages") or []
     message = Message(inbox[0]["channel"], inbox[0]["offer_percent"]) if inbox else None
     response = respond(persona, message, pop)
+    pause("return")
     if response.opted_out:
         _ok(client.post("/messages/stop"))
     if not response.returns:

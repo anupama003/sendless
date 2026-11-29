@@ -7,3 +7,4 @@ flagsmith-state.json
 .coverage
 *.egg-info/
 *.log
+public-url.txt
