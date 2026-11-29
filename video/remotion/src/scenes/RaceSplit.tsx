@@ -261,7 +261,7 @@ const BriefChange: React.FC<{ width: number; height: number }> = ({ width, heigh
   );
 };
 
-export const RaceSplit: React.FC = () => {
+export const RaceSplit: React.FC<{ transparent?: boolean }> = ({ transparent = false }) => {
   const { width, height } = useVideoConfig();
   const { portrait, unit } = layoutFor(width, height);
   // Panes are laid out in a 1080-short-side design space, then scaled to the frame.
@@ -284,7 +284,7 @@ export const RaceSplit: React.FC = () => {
   const valueX = right.x + right.w - 80;
   const valueY = right.y + 90 + 78 + 39;
   return (
-    <AbsoluteFill style={{ background: COLORS.ground }}>
+    <AbsoluteFill style={{ background: transparent ? "transparent" : COLORS.ground }}>
       <Fonts />
       <div style={{ position: "absolute", left: 0, top: 0, width: designW, height: designH, transform: `scale(${unit})`, transformOrigin: "top left" }}>
         <div style={{ position: "absolute", left: gap, top: portrait ? 230 : 48, fontFamily: FONTS.display, fontWeight: 500, fontSize: portrait ? 56 : 52, letterSpacing: "-0.045em", color: COLORS.ink }}>

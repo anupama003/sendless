@@ -3,7 +3,7 @@ import { continueRender, delayRender, useCurrentFrame, useVideoConfig } from "re
 import { COLORS, FONTS, SHADOW_OVERLAY, progress, settle } from "./theme";
 
 const FONT_URL =
-  "https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Golos+Text:wght@400;500;600&family=Rethink+Sans:wght@500;600&display=block";
+  "https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Golos+Text:wght@400;500;600&family=Rethink+Sans:wght@500;600&family=Instrument+Serif:ital@0;1&display=block";
 
 /** Loads the three typefaces and holds rendering until they are ready, so no frame renders in a fallback font. */
 export const Fonts: React.FC = () => {
@@ -13,7 +13,7 @@ export const Fonts: React.FC = () => {
     link.rel = "stylesheet";
     link.href = FONT_URL;
     document.head.appendChild(link);
-    const families = ['500 40px "Rethink Sans"', '400 20px "Golos Text"', '600 20px "Golos Text"', '400 20px "DM Mono"'];
+    const families = ['500 40px "Rethink Sans"', '600 40px "Rethink Sans"', '400 20px "Golos Text"', '600 20px "Golos Text"', '400 20px "DM Mono"', 'italic 400 40px "Instrument Serif"'];
     link.onload = () => {
       Promise.all(families.map((f) => document.fonts.load(f)))
         .catch(() => undefined) // render with fallbacks rather than hang if the font host is unreachable

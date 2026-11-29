@@ -37,7 +37,7 @@ const Counter: React.FC<{ stat: Stat; size: number }> = ({ stat, size }) => {
   );
 };
 
-export const ProofStack: React.FC = () => {
+export const ProofStack: React.FC<{ transparent?: boolean }> = ({ transparent = false }) => {
   const frame = useCurrentFrame();
   const { width, height } = useVideoConfig();
   const { landscape, portrait, square, unit } = layoutFor(width, height);
@@ -53,7 +53,7 @@ export const ProofStack: React.FC = () => {
   const statScale = interpolate(lift, [0, 1], [1, landscape ? 0.78 : 0.82]);
   const cardsTop = landscape ? height * 0.58 : height * 0.56;
   return (
-    <AbsoluteFill style={{ background: COLORS.ground, color: COLORS.ink, fontFamily: FONTS.text }}>
+    <AbsoluteFill style={{ background: transparent ? "transparent" : COLORS.ground, color: COLORS.ink, fontFamily: FONTS.text }}>
       <Fonts />
       <div
         style={{

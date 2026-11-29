@@ -20,7 +20,7 @@ const ENV_LINES: [string, string][] = [
 ];
 const KEY_LINE = 1;
 
-const Connect: React.FC = () => {
+export const Connect: React.FC<{ transparent?: boolean }> = ({ transparent = false }) => {
   const frame = useCurrentFrame();
   const { width, height } = useVideoConfig();
   const { portrait, unit } = layoutFor(width, height);
@@ -41,7 +41,7 @@ const Connect: React.FC = () => {
     { at: 362, text: '{"status": "ok", "flags": "flagsmith"}', dim: false },
   ];
   return (
-    <AbsoluteFill style={{ background: COLORS.ground }}>
+    <AbsoluteFill style={{ background: transparent ? "transparent" : COLORS.ground }}>
       <div
         style={{
           position: "absolute",
@@ -151,7 +151,7 @@ const TOKEN_PER_STEP = 44;
 const GATES = ["≥ 50 bags per arm", "Hold if opt-outs rise · 90%", "Switch only at 95%"];
 const GATES_START = 330;
 
-const Decide: React.FC = () => {
+export const Decide: React.FC<{ transparent?: boolean }> = ({ transparent = false }) => {
   const frame = useCurrentFrame();
   const { width, height, fps } = useVideoConfig();
   const { landscape, portrait, unit } = layoutFor(width, height);
@@ -191,7 +191,7 @@ const Decide: React.FC = () => {
     return { from: center(from), to: target, main: n.main, at: 10 + n.step * 22 };
   });
   return (
-    <AbsoluteFill style={{ background: COLORS.ground, fontFamily: FONTS.text, color: COLORS.ink }}>
+    <AbsoluteFill style={{ background: transparent ? "transparent" : COLORS.ground, fontFamily: FONTS.text, color: COLORS.ink }}>
       <div style={{ position: "absolute", left: margin, top: titleTop, fontFamily: FONTS.display, fontSize: 48 * unit, fontWeight: 500, letterSpacing: "-0.045em" }}>
         Decided with nobody watching.
       </div>
