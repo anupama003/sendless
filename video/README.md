@@ -4,6 +4,8 @@ A 5-minute (300 s) explainer of how Footnote, the demo shoe shop, runs SendLess 
 
 | File | What it is |
 |---|---|
+| `remotion/out/SendLess-Footnote-story-5min.mp4` | **The story cut: the main video.** 5:00 at 1920×1080, with a female ElevenLabs narration and captions. Rendered by `StoryVideo`; not committed because of its size. |
+| [remotion/src/story/](remotion/src/story) | The story cut: narration (`narration.ts`), personas and devices (`look.tsx`), channel screens (`screens.tsx`), 17 scenes (`scenes.tsx`) |
 | `remotion/out/SendLess-Footnote-deep-dive.mp4` | **The full video**, rendered by `FullVideo` (16:9, 3:41, voiceover included). Not committed because of its size; render it with the command below. |
 | [remotion/src/full/](remotion/src/full) | The full edit: five acts cut to the ElevenLabs voiceover in `remotion/public/vo/` |
 | [script.md](script.md) | Timecoded AV script and motion storyboard, 0:00–5:00, plus the capture list |
@@ -17,13 +19,31 @@ A 5-minute (300 s) explainer of how Footnote, the demo shoe shop, runs SendLess 
 cd video/remotion
 npm install                 # Remotion 4.0.541, React 19.1.10
 npx remotion studio src/index.ts
-npx remotion render src/index.ts FullVideo out/SendLess-Footnote-deep-dive.mp4   # the whole video
+npx remotion render src/index.ts StoryVideo out/SendLess-Footnote-story-5min.mp4   # the 5-minute story cut
+npx remotion render src/index.ts FullVideo out/SendLess-Footnote-deep-dive.mp4       # the earlier 3:41 cut
 node render-all.mjs         # → out/RaceSplit-16x9.mp4 … out/ProofStack-1x1.mp4
 ```
 
 The first render downloads Remotion's headless browser. Fonts (Rethink Sans, Golos Text, DM Mono) load from Google Fonts, and rendering waits until they're ready. Framer Motion isn't used: Remotion renders frame by frame, so all motion is computed from the frame number (`interpolate`, `spring`, `Easing.bezier(.22, 1, .36, 1)`). That way every render comes out identical.
 
-## The full edit
+## The story cut (5:00)
+
+- **Story:** four illustrated personas (labelled "illustrated story · personas are fictional" on screen):
+  - **Priya** is a shopper flooded by WhatsApp, email, SMS, push notifications and a retargeting ad, though she was coming back anyway. She ends up sending STOP.
+  - **Arjun** runs growth; his dashboard claims ₹8 crore.
+  - **Meera** is the founder; her discounts and message costs climb while profit doesn't.
+  - **Dev** is the engineer who deploys for every offer change.
+
+  Each persona's face moves from worried to happy as SendLess fixes their part.
+- **Channels shown:** a WhatsApp-style business chat with the shopper's sneakers, an email in a mail app, SMS and push notifications on a lock screen, a sponsored ad on a news site, and the empty inbox of the holdout group. The shop, dashboard, pull-request flow, flag dashboard and console appear on a laptop.
+- **One look throughout:** a light lavender studio that drifts slowly behind every scene. Mood changes come from the faces and accent colours, never from swapping the background. Scenes rise, de-blur and push in, and cross-dissolve into each other.
+- **Narration:** ElevenLabs "Hope – upbeat and clear" (female), Eleven v4, recorded as 17 takes (one per scene) in `public/vo/story/`, 231 s in all. Each scene has 1 s of motion before the voice and about 3 s after, which lands the cut on exactly 5:00. Captions follow the voice word by word.
+- **Numbers:**
+  - the business chart is labelled "shape illustrative";
+  - ₹8.01 crore claimed vs ₹2.67 crore real, the 25–36% break-even, and up to ₹27 lakh a year at a 25% margin all come from the calibrated simulation;
+  - the 900 and 300 shoppers with 0 errors come from the live runs.
+
+## The full edit (3:41, earlier cut)
 
 - **Voiceover:** ElevenLabs, voice "Jack John – Conversational and Upbeat", model Eleven v4. It's one file per act in `remotion/public/vo/`, 208 s of narration in all.
 - **Length:** the edit follows the voice, so it runs **3:41**, not 5:00. Padding it to five minutes would leave about 90 s of silence. For a full 5:00, write more narration and generate it the same way; `src/full/timeline.ts` re-times every scene from the new lengths.

@@ -56,7 +56,7 @@
 1. **Footnote shelf, add to bag, bag count bump:** port 8001, at 1920×1080.
 2. **Inbox chat on the discount arm:** typing, then message, "Open my bag", cart with the offer, then order placed. Use a preview with the discount forced, or retry until the arm is discount.
 3. **Flagsmith dashboard:** the flags list, the `nudge_channel` segment override, and the `cart_nudge` experiment page.
-4. **Console:** `http://127.0.0.1:8002/console?source=sim:retail`, scrolled to the money card.
+4. **Console:** the merchant console on the retailer-scale dataset, scrolled to the money card. Record in full-screen or app mode so no browser address bar shows; the video never shows local addresses.
 5. **Terminal:**
    - `pytest`, showing `134 passed`;
    - `sendless dataset --sessions 200000 ...`, which prints the calibration table;

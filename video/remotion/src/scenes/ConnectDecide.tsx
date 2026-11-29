@@ -36,8 +36,8 @@ export const Connect: React.FC<{ transparent?: boolean }> = ({ transparent = fal
   const terminal = frame >= 250;
   const lines = [
     { at: 262, text: "$ sendless serve", dim: false },
-    { at: 300, text: "Uvicorn running on http://127.0.0.1:8000", dim: true },
-    { at: 330, text: "$ curl 127.0.0.1:8000/healthz", dim: false },
+    { at: 300, text: "Footnote shop is up · reading flags from Flagsmith", dim: true },
+    { at: 330, text: "GET /healthz", dim: false },
     { at: 362, text: '{"status": "ok", "flags": "flagsmith"}', dim: false },
   ];
   return (
