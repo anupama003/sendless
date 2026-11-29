@@ -22,6 +22,11 @@
   .fill.holdout { background: var(--faint); } .fill.discount { background: #bf5af2; }
   .kv { display: flex; justify-content: space-between; padding: 10px 0; border-top: 1px solid var(--line); font-size: 14px; }
   .kv:first-of-type { border-top: 0; }
+  .money-form { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
+  .money-form label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
+  .money-form input, .money-form select { font: inherit; font-size: 14px; padding: 8px 10px; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--bg); color: var(--ink); width: 130px; }
+  .advice { margin-top: 16px; padding: 14px 16px; border-radius: 14px; background: var(--bg); font-size: 16px; font-weight: 600; }
   code { font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--bg); padding: 2px 6px; border-radius: 6px; }
 </style>
 </head>
@@ -48,7 +53,7 @@
 
   <section class="grid kpis">
     <div class="card kpi"><div class="muted">Abandoned carts</div><div class="v">{{ "{:,}".format(carts) }}</div>
-      <div class="faint">each one a Flagsmith identity</div></div>
+      <div class="faint">{% if source == "sim:retail" %}generated offline from retail.toml, not sent to Flagsmith{% else %}each one a Flagsmith identity{% endif %}</div></div>
     <div class="card kpi"><div class="muted">Came back</div><div class="v">{{ "%.1f"|format(came_back * 100) }}%</div>
       <div class="faint">all arms, organic returns included</div></div>
     <div class="card kpi"><div class="muted">Earned by messaging</div><div class="v">₹{{ "%.0f"|format(incremental) }}</div>
@@ -107,6 +112,45 @@
       </div>
     </div>
   </section>
+
+  {% if money %}
+  <section class="card" style="margin-top:16px">
+    <div style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:flex-end">
+      <div><h2>What it's worth at your size</h2>
+        <p class="faint" style="margin:4px 0 0;max-width:560px">Profit = what the shopper paid − cost of the goods − the message.
+          A messaging dashboard credits a message with every order after it; the holdout shows how many would have happened anyway.</p></div>
+      <form method="get" class="money-form">
+        <input type="hidden" name="source" value="{{ source }}">
+        <label>Gross margin %<input type="number" name="margin" min="1" max="99" step="1" value="{{ '%.0f'|format(money.margin * 100) }}"></label>
+        <label>Abandoned carts / month<input type="number" name="monthly" min="1" step="1000" value="{{ money.monthly }}"></label>
+        <label>You send today<select name="current">{% for a in all_arms %}<option value="{{ a }}" {{ 'selected' if a == money.current }}>{{ a }}</option>{% endfor %}</select></label>
+        <button class="btn" type="submit">Update</button>
+      </form>
+    </div>
+    <div class="grid kpis">
+      <div class="card kpi"><div class="muted">Dashboard says ({{ money.current }})</div><div class="v">{{ money.dashboard }}</div>
+        <div class="faint">credited a year for every order after a message ({{ money.dashboard_click }} if only taps count)</div></div>
+      <div class="card kpi"><div class="muted">It really adds</div><div class="v">{{ money.real_revenue }}</div>
+        <div class="faint">revenue a year over sending nothing</div></div>
+      <div class="card kpi"><div class="muted">Profit it adds</div><div class="v">{{ money.real_profit }}</div>
+        <div class="faint">a year, after goods, discount, messages</div></div>
+      <div class="card kpi"><div class="muted">Discount pays above</div>
+        <div class="v">{% if money.break_even is not none %}~{{ "%.0f"|format(money.break_even.mean * 100) }}%{% else %}–{% endif %}</div>
+        <div class="faint">{% if money.break_even is not none %}gross margin (90%: {{ "%.0f"|format(money.break_even.low * 100) }}–{{ "%.0f"|format(money.break_even.high * 100) }}%), vs a plain reminder{% else %}the discount sells no extra goods{% endif %}</div></div>
+    </div>
+    <table style="margin-top:16px">
+      <tr><th>Arm</th><th class="num">Revenue</th><th class="num hide-sm">Discount</th><th class="num hide-sm">Messages</th>
+          <th class="num">Profit</th><th class="num">Profit vs nothing, a year</th></tr>
+      {% for a in money.econ.arms %}
+      <tr><td><strong>{{ a.arm }}</strong></td><td class="num">₹{{ "%.1f"|format(a.revenue) }}</td>
+          <td class="num hide-sm">₹{{ "%.1f"|format(a.discount) }}</td><td class="num hide-sm">₹{{ "%.2f"|format(a.message_cost) }}</td>
+          <td class="num">₹{{ "%.1f"|format(a.profit) }}</td><td class="num">{{ money.per_year[a.arm] }}</td></tr>
+      {% endfor %}
+    </table>
+    <p class="faint" style="margin:8px 0 0">Per abandoned cart unless marked; {{ "{:,}".format(money.yearly) }} abandoned carts a year.</p>
+    <div class="advice">{{ money.advice }}</div>
+  </section>
+  {% endif %}
 
   <section class="card" style="margin-top:16px">
     <h2>Latest abandoned carts</h2>

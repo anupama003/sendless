@@ -18,14 +18,17 @@ from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 
-from sendless.experiment import ARMS, CONTROL, EXPERIMENT_NAME, HOLDOUT, HYPOTHESIS
+from sendless.economics import MAX_MONTHLY_CARTS, MONTHS_PER_YEAR, analyse, inr, recommendation
+from sendless.experiment import ARMS, CONTROL, DISCOUNT, EXPERIMENT_NAME, HOLDOUT, HYPOTHESIS
 from sendless.flags import FlagConfig, Flags
 from sendless.store import Exposure, Store
 from sendless.verdict import MIN_CARTS_PER_ARM, WIN_THRESHOLD, Verdict, decide, select
 
 logger = logging.getLogger(__name__)
 SOURCES = (("sim:v2", "Simulated (calibrated)"), ("sim:crowd", "Simulated crowd (public link)"),
-           ("real", "Real visitors"), ("", "All traffic"))
+           ("sim:retail", "Retailer-scale dataset"), ("real", "Real visitors"), ("", "All traffic"))
+DEFAULT_MARGIN = 0.45
+DEFAULT_MONTHLY_CARTS = 100_000
 _PROXY_HEADERS = ("x-forwarded-for", "forwarded", "cf-connecting-ip", "x-real-ip")
 _LOOPBACK = frozenset({"127.0.0.1", "::1", "localhost", "testclient"})
 _LOCAL_HOSTS = frozenset({"127.0.0.1", "localhost", "::1", "[::1]", "testserver"})  # blocks DNS rebinding
@@ -83,6 +86,15 @@ def allowed(request: Request, token: str) -> bool:
     return direct and local_host and request.client is not None and request.client.host in _LOOPBACK
 
 
+def _margin_share(margin: float) -> float:
+    """The form sends a percentage (45); someone typing a fraction (0.45) means the same thing."""
+    if 0 < margin < 1:
+        return margin
+    if 1 <= margin < 100:
+        return margin / 100
+    return DEFAULT_MARGIN
+
+
 def register_console(app: FastAPI, store: Store, flags: Flags, templates: Jinja2Templates, token: str) -> None:
     cache: OrderedDict[tuple, Verdict] = OrderedDict()
     lock = threading.Lock()
@@ -107,8 +119,26 @@ def register_console(app: FastAPI, store: Store, flags: Flags, templates: Jinja2
             logger.exception("Could not read Flagsmith config")
             return None, f"Couldn't reach Flagsmith: {type(exc).__name__}"
 
+    def money_for(rows: Sequence[Exposure], margin: float, monthly: int, current: str) -> dict | None:
+        try:
+            econ = analyse(rows, margin)
+        except ValueError:
+            return None  # not enough carts in every arm yet
+        yearly = monthly * MONTHS_PER_YEAR
+        now = econ.arm(current)
+        return {
+            "econ": econ, "margin": margin, "monthly": monthly, "current": current, "yearly": yearly,
+            "dashboard": inr(now.attributed * yearly), "dashboard_click": inr(now.attributed_click * yearly),
+            "real_revenue": inr(now.net_vs_holdout.mean * yearly) if now.net_vs_holdout else inr(0),
+            "real_profit": inr(now.profit_vs_holdout.mean * yearly) if now.profit_vs_holdout else inr(0),
+            "break_even": econ.break_even_margin, "advice": recommendation(econ, current, yearly),
+            "per_year": {a.arm: inr(a.profit_vs_holdout.mean * yearly) if a.profit_vs_holdout else "–"
+                         for a in econ.arms},
+        }
+
     @app.get("/console", response_class=HTMLResponse)
-    def console(request: Request, source: str = "sim:v2") -> Response:
+    def console(request: Request, source: str = "sim:v2", margin: float = DEFAULT_MARGIN * 100,
+                monthly: int = DEFAULT_MONTHLY_CARTS, current: str = DISCOUNT) -> Response:
         if not allowed(request, token):
             return HTMLResponse("The console is only open on the machine running the shop.", status_code=403)
         source = source if source in dict(SOURCES) else "sim:v2"
@@ -125,6 +155,9 @@ def register_console(app: FastAPI, store: Store, flags: Flags, templates: Jinja2
         best_nudge = max(nudges, key=lambda s: s.net_per_cart)
         messaged = [e for e in rows if e.message]
         config, config_error = live_config()
+        margin_share = _margin_share(margin)
+        money = money_for(rows, margin_share, monthly if 0 < monthly <= MAX_MONTHLY_CARTS else DEFAULT_MONTHLY_CARTS,
+                          current if current in ARMS else DISCOUNT)
         now = time.time()
         return templates.TemplateResponse(request, "console.html", {
             "sources": SOURCES, "source": source, "verdict": verdict, "arms": verdict.arms,
@@ -136,4 +169,5 @@ def register_console(app: FastAPI, store: Store, flags: Flags, templates: Jinja2
             "recent": [_activity(e, now) for e in sorted(rows, key=lambda e: -e.abandoned_at)[:RECENT_ROWS]],
             "config": config, "config_error": config_error, "min_carts": MIN_CARTS_PER_ARM,
             "win": WIN_THRESHOLD, "name": EXPERIMENT_NAME, "hypothesis": HYPOTHESIS,
+            "money": money, "all_arms": ARMS,
         })

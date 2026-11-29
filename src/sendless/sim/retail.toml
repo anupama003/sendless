@@ -1,0 +1,103 @@
+# SendLess retail profile v1: a medium-to-large online retailer.
+#
+# Used by `sendless dataset` to generate a large, pre-registered pretend dataset.
+# Each number is tagged:
+#   SOURCED     taken from a published figure (link given)
+#   DERIVED     worked out from SOURCED figures (arithmetic shown)
+#   CALIBRATED  chosen so the generated data matches a SOURCED benchmark ([targets])
+#   ASSUMPTION  our guess; no reliable public number exists
+# The behaviour model is the same one the storefront simulator uses (sim/model.py).
+# Nothing here mentions a result: which arm wins comes out of these mechanisms.
+
+[store]
+discount_percent = 10        # the live Flagsmith remote config value
+whatsapp_opt_in = 0.5        # ASSUMPTION: share of shoppers who agreed to WhatsApp; the rest get email
+cart_value_mean = 1900       # SOURCED (rounded): Shiprocket Trends reports an Indian e-commerce AOV of ~₹1,858
+                             # (trends.shiprocket.in). Abandoned carts are assumed to be the same size.
+cart_value_spread = 0.8      # ASSUMPTION: log-normal spread; a few big baskets, many small ones
+gross_margin = 0.45          # SOURCED (range): published e-commerce gross margins span ~30-55%,
+                             # e.g. ~49.5% average (eightx.co); apparel 40-60%, electronics 15-35%, beauty 50-70%
+whatsapp_cost = 0.8631       # SOURCED: Meta's India marketing-message rate, ₹ per message, before 18% GST
+email_cost = 0.05            # ASSUMPTION: ₹ per email at bulk ESP pricing
+days = 30                    # carts are spread over this many days
+
+# Abandonment by device. SOURCED: Dynamic Yield benchmarks as reported by Statista and others
+# (mobile ~80%, tablet ~73%, desktop ~70%). The device mix is an ASSUMPTION (India is mobile-first:
+# Mordor Intelligence puts smartphones at ~76% of e-commerce value, Admitad at ~49% of orders).
+[[device]]
+name = "mobile"
+share = 0.65
+abandonment = 0.80
+[[device]]
+name = "desktop"
+share = 0.30
+abandonment = 0.70
+[[device]]
+name = "tablet"
+share = 0.05
+abandonment = 0.73
+
+# Base behaviour of an abandoned cart. Each reason below overrides some of it. The click, return and
+# buy numbers are CALIBRATED: chosen together so the generated data reproduces Klaviyo's published
+# abandoned-cart click (6.25%) and placed-order (3.33%) rates and the holdout target in [targets].
+# Run `sendless dataset` to see achieved against target.
+[behaviour]
+read_email = 0.505             # SOURCED: Klaviyo abandoned-cart email open rate, 50.5% average (2024 data)
+read_whatsapp = 0.80           # ASSUMPTION: vendors claim 90%+; we stay below them
+click_reminder = 0.11
+click_discount_other = 0.11    # someone who isn't price-motivated treats an offer like a reminder
+click_discount_sensitive = 0.18  # ASSUMPTION, swept: a price-motivated reader is ~2.5x as likely to tap an offer
+annoyance_when_read = 0.012    # DERIVED: Klaviyo abandoned-cart unsubscribe 0.60% / open rate 50.5%
+organic_return = 0.09
+buy_default = 0.40
+buy_sensitive_full_price = 0.12  # ASSUMPTION
+buy_sensitive_discount = 0.35    # ASSUMPTION, swept: 59% say a discount of up to 20% would make them finish
+                                 # (BizRate via Digital Commerce 360); a 10% offer converts far fewer
+
+# Why the bag was left. SOURCED shares: Baymard says 42% of shoppers abandon because they were
+# "just browsing"; of the rest, ~40% cite extra costs (shipping, tax, fees). Coupon waiters are an
+# ASSUMPTION: CouponFollow (2026) says 51% of shoppers have abandoned a cart on purpose at least once
+# to get a discount email; we assume 5% of abandoned carts are that. The rest is checkout friction
+# (account required, slow delivery, trust, errors; all Baymard reasons). Shares of abandoned carts.
+[[reason]]
+name = "just browsing"          # low intent: rarely comes back, rarely buys
+share = 0.42
+organic_return = 0.03
+buy_default = 0.10
+click_reminder = 0.03
+click_discount_other = 0.03
+
+[[reason]]
+name = "extra costs"            # 0.58 x ~40% = 0.23; the only reason a discount speaks to
+share = 0.23
+price_sensitive = 1.0
+organic_return = 0.06
+click_reminder = 0.07
+
+[[reason]]
+name = "checkout friction"      # the remaining 0.30: a reminder helps, a discount adds nothing
+share = 0.30
+organic_return = 0.09
+buy_default = 0.40
+click_reminder = 0.11
+click_discount_other = 0.11
+
+[[reason]]
+name = "coupon waiter"          # waits for a code, often comes back and pays full price anyway
+share = 0.05
+organic_return = 0.25
+buy_default = 0.65
+click_reminder = 0.15
+click_discount_other = 0.45
+
+# What the generated data should reproduce. `sendless dataset` prints achieved against these.
+# For email shoppers in the reminder arm (Klaviyo 2024 abandoned-cart benchmarks), and the holdout's
+# order rate, DERIVED from the reminder's 3.33% and Hillstrom's randomized email test of 64,000
+# customers: the women's-merchandise email lifted visits 1.43x over no email (15.1% vs 10.6%), the
+# men's 1.73x. We use the smaller lift, so messages look less effective: 3.33% / 1.43 = 2.3%.
+[targets]
+email_open = 0.505
+email_click = 0.0625
+email_placed_order = 0.0333
+email_unsubscribe = 0.006
+holdout_order = 0.023

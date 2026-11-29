@@ -76,3 +76,28 @@ def test_power_analysis_says_how_many_carts_a_real_test_needs():
     big_gap = carts_needed([0, 100] * 50, [0, 300] * 50)
     assert small_gap > big_gap > 0
     assert carts_needed([1.0], [2.0]) is None
+
+
+def test_a_large_experiment_is_decided_quickly_and_the_same_way_as_a_small_one():
+    import time as _time
+
+    from sendless.verdict import LARGE_SAMPLE
+    rows = []
+    for arm, buy_every in (("holdout", 20), ("reminder", 12), ("discount", 11)):
+        for i in range(LARGE_SAMPLE * 3):
+            bought = i % buy_every == 0
+            rows.append(Exposure(f"{arm}-{i}", arm, "email", 10, True, "sim:big", 1500, 0.0,
+                                 ordered_at=1.0 if bought else None, revenue=1500 if bought else None))
+    started = _time.monotonic()
+    verdict = decide(rows)
+    assert _time.monotonic() - started < 5
+    assert verdict.p_more_net["holdout"] < 0.01
+
+
+def test_a_large_but_mostly_zero_arm_stays_on_the_bootstrap():
+    import random as _random
+
+    from sendless.verdict import LARGE_SAMPLE, MIN_NONZERO_FOR_NORMAL, _mean_draws
+    values = [0.0] * (LARGE_SAMPLE + 10) + [5000.0] * (MIN_NONZERO_FOR_NORMAL - 1)
+    draws = _mean_draws(values, _random.Random(1))
+    assert min(draws) >= 0  # a normal around a skewed mean could go negative; the bootstrap can't

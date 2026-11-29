@@ -1,4 +1,4 @@
-"""`sendless serve | setup | simulate | crowd | sweep | verdict`."""
+"""`sendless serve | setup | simulate | crowd | dataset | economics | sweep | verdict`."""
 
 from __future__ import annotations
 
@@ -83,6 +83,43 @@ def _crowd(args: argparse.Namespace) -> int:
     return 1 if summary.errors else 0
 
 
+def _dataset(args: argparse.Namespace) -> int:
+    from collections import Counter
+
+    from sendless.sim.retail import calibration, generate, load_profile, write_csv, write_db
+
+    weights = [float(w) for w in args.weights.split(",")]
+    profile = load_profile(args.profile)
+    data = generate(profile, args.sessions, args.seed, weights)
+    write_db(data, args.db)
+    if args.csv:
+        write_csv(data, args.csv)
+    print(f"{data.sessions:,} shopping sessions with a cart; {len(data.rows):,} abandoned "
+          f"({len(data.rows) / data.sessions:.1%}) went into the experiment, labelled sim:retail, in {args.db}.")
+    print("\nAgainst the published benchmarks in retail.toml:")
+    print(f"{'':>20}{'target':>9}{'achieved':>10}")
+    for c in calibration(profile, data):
+        print(f"{c.name:>20}{c.target:>9.2%}{c.achieved:>10.2%}")
+    for title, counts in (("Why the bag was left", Counter(r.reason for r in data.rows)),
+                          ("Device", Counter(r.device for r in data.rows)),
+                          ("Arm", Counter(r.exposure.arm for r in data.rows))):
+        print(f"\n{title}:")
+        for name, count in counts.most_common():
+            print(f"{count:>9,}  {name}")
+    return 0
+
+
+def _economics(args: argparse.Namespace) -> int:
+    from sendless.economics import analyse, render
+    from sendless.store import Store
+
+    if not args.db.exists():
+        print(f"No database at {args.db}.", file=sys.stderr)
+        return 1
+    print(render(analyse(Store(args.db).all_exposures(), args.margin, args.source), args.monthly_carts, args.current))
+    return 0
+
+
 def _sweep(args: argparse.Namespace) -> int:
     from sendless.sim.driver import sweep
     from sendless.sim.model import load_population
@@ -150,6 +187,23 @@ def build_parser() -> argparse.ArgumentParser:
     crowd.add_argument("--crowd", type=Path, default=Path(__file__).parent / "sim" / "crowd.toml")
     crowd.add_argument("--population", type=Path, default=population)
     crowd.set_defaults(run=_crowd)
+
+    dataset = commands.add_parser("dataset", help="generate a large retailer-scale pretend dataset (offline)")
+    dataset.add_argument("--sessions", type=int, default=200_000, help="shopping sessions with a cart")
+    dataset.add_argument("--db", type=Path, default=Path("retail.db"))
+    dataset.add_argument("--csv", type=Path, help="also write one CSV line per abandoned cart")
+    dataset.add_argument("--seed", type=int, default=1)
+    dataset.add_argument("--weights", default="1,1,1", help="holdout,reminder,discount split, e.g. 10,45,45")
+    dataset.add_argument("--profile", type=Path, default=Path(__file__).parent / "sim" / "retail.toml")
+    dataset.set_defaults(run=_dataset)
+
+    economics = commands.add_parser("economics", help="revenue, discount, messaging cost and profit at your scale")
+    economics.add_argument("--db", type=Path, default=Path("retail.db"))
+    economics.add_argument("--source", required=True, help="which traffic to read: sim:retail, real, sim:v2 ...")
+    economics.add_argument("--margin", type=float, default=0.45, help="your gross margin, e.g. 0.45")
+    economics.add_argument("--monthly-carts", type=int, default=100_000, help="your abandoned carts a month")
+    economics.add_argument("--current", default="discount", help="what you send today: holdout, reminder or discount")
+    economics.set_defaults(run=_economics)
 
     sweep = commands.add_parser("sweep", help="re-run the experiment offline for several price-sensitive shares")
     sweep.add_argument("--param", default="price_sensitive", choices=SWEEPABLE,

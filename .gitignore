@@ -8,3 +8,5 @@ flagsmith-state.json
 *.egg-info/
 *.log
 public-url.txt
+*.csv
+!docs/*.csv

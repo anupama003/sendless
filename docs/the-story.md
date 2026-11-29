@@ -168,7 +168,8 @@ All of this is written down in [crowd.toml](../src/sendless/sim/crowd.toml), mar
 5. **The accountant:** net money per bag, odds, a safety check, and "how many bags would a real test need".
 6. **Honest actors:** a calibrated troupe with sources, a **sensitivity sweep** that re-runs the test while changing one assumption at a time to see when the answer flips, and the crowd.
 7. **A front door that fixes itself:** free tunnels drop after a few hours, so a watchdog checks the link every 30 seconds and opens a new one if it stops answering.
-8. **110 automated tests**, so every part is checked each time something changes.
+8. **A retailer-scale pretend city** of 200,000 shopping sessions, calibrated to published numbers, and an **accountant for profit**, not just revenue (section 10).
+9. **134 automated tests**, so every part is checked each time something changes.
 
 ## 9. What the results say so far
 
@@ -194,7 +195,26 @@ All of this is written down in [crowd.toml](../src/sendless/sim/crowd.toml), mar
 
 **Why the two runs disagree:** the answer depends on *who your shoppers are*. With mostly calibrated first-timers, the discount looks good. In a crowd full of loyal regulars and easily annoyed busy browsers, it doesn't. That's exactly why a real shop needs to run this test on its own customers, and the tool tells it how many bags that takes.
 
-## 10. Words you'll hear
+## 10. From one small shop to a big retailer
+
+Kosha is a corner shop. Picture a big chain instead: a department store with 100,000 abandoned bags a month, selling everything from phone chargers to perfume.
+
+We can't borrow a real chain's customers, so we built a **pretend city of 200,000 shoppers**. We set its dials with numbers other people measured on real shops:
+- how many people leave a bag on a phone versus a laptop (Dynamic Yield);
+- why they leave it, such as "just browsing" or "shipping cost too much" (Baymard);
+- how many open, tap, buy or unsubscribe after a reminder email (Klaviyo).
+
+Then we checked that the pretend city reproduces those published numbers, and it does, to within a few tenths of a percent.
+
+In the big pretend chain, three things show up:
+
+1. **The scoreboard in the messaging tool exaggerates 2–3×.** It credits the reminder with ₹6–8 crore a year. Two out of three of those shoppers were coming back anyway, so the real extra money is about ₹2.7 crore.
+2. **"More money in" isn't "more money kept".** The discount brings in the most revenue. But the shop pays for the goods, and the discount comes out of what's left. Whether it pays depends on the **margin**, the share of the price the shop keeps after paying for the goods. Perfume has a fat margin and phone chargers a thin one. Above a margin of very roughly 25–36%, the discount earns its keep; below it, the plain reminder keeps more.
+3. **The fix is a switch, not a project.** With Flagsmith you can send the discount only in the high-margin aisles and the plain reminder everywhere else, with no code change.
+
+The whole story for businesses, with the rupee figures and how a big company plugs it in, is in [SendLess for online retailers](for-retailers.md).
+
+## 11. Words you'll hear
 
 | Word | Plain meaning |
 |---|---|
@@ -211,3 +231,6 @@ All of this is written down in [crowd.toml](../src/sendless/sim/crowd.toml), mar
 | **Power / "bags needed"** | How much data you need before a real difference shows up clearly |
 | **Tunnel** | A door from the internet to a program running on your laptop |
 | **Simulation** | Pretend shoppers following written rules |
+| **Gross margin** | The share of the price the shop keeps after paying for the goods |
+| **Gross profit** | What the shop keeps: paid − cost of the goods − the message |
+| **Calibrated** | Tuned until the pretend data reproduces numbers measured on real shops |

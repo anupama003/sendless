@@ -20,8 +20,9 @@ organic = 0.15            # ASSUMPTION: come back to the cart on their own, mess
 read_whatsapp = 0.8             # ASSUMPTION (partners advertise higher read rates; we stay below them)
 read_email = 0.25               # ASSUMPTION
 click_reminder = 0.30           # SOURCED (calibrated): with email, a reminder lifts the return rate
-                                # about 1.4x over no message, the visit lift of the email arm in
-                                # Hillstrom's randomized test of 64,000 customers (15.1% vs 10.6%)
+                                # about 1.4x over no message, the visit lift of the women's-merchandise
+                                # email arm in Hillstrom's randomized test of 64,000 customers
+                                # (15.1% vs 10.6%; the men's arm was 1.73x, so we take the smaller)
 click_discount_sensitive = 0.6  # ASSUMPTION: a price-sensitive reader is twice as likely to tap an offer
 click_discount_other = 0.30     # everyone else treats a discount like a reminder
 annoyance_when_read = 0.04      # ASSUMPTION, swept: a reader who finds the message unwelcome opts out

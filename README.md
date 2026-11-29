@@ -16,6 +16,12 @@ Built for **Toggle Wars: the Flagsmith Experimentation Hackathon** (Track 1, "Te
 
 **New here?** [SendLess, in plain words](docs/the-story.md) explains the problem, the test, a shopper's journey and what is real and what is pretend, without jargon.
 
+**Run an online retail business?** [SendLess for online retailers](docs/for-retailers.md) covers what it's worth for a medium or large retailer, on a 200,000-session dataset calibrated to published benchmarks:
+- Dashboards credit a cart reminder with **2.4–3×** the revenue it really adds.
+- A 10% discount wins on revenue, but keeps more *profit* than a plain reminder only above roughly a **25–36% gross margin**. At 100,000 abandoned carts a month, the same discount falls behind a plain reminder at a 25% margin in all five generated datasets (by up to ₹27 lakh a year), and wins clearly at 45% in four of five (by ₹50–75 lakh a year).
+
+The guide also covers how to plug it into Shopify, Braze, MoEngage or your own stack in a few weeks.
+
 ---
 
 ## The experiment
@@ -128,7 +134,7 @@ git clone https://github.com/anupama003/sendless.git
 cd sendless
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
-pytest                       # 110 tests, no network or keys needed
+pytest                       # 134 tests, no network or keys needed
 ```
 
 **B2. Configure.**
@@ -200,6 +206,13 @@ sendless verdict --db real.db --source sim:crowd
 ```
 To send it from other computers on the internet, open the repo's **Actions** tab, choose **Outside crowd**, click **Run workflow** and paste the link. Three GitHub machines each send a share of the crowd. They need no secrets. The crowd is always labelled `sim:...`; the tool refuses any label that doesn't start with `sim:`. It shows up in the console under **Simulated crowd (public link)** and never under **Real visitors**.
 
+**B7c. A retailer-scale dataset and what it's worth.** `sendless dataset` generates a large pretend dataset for a medium-to-large online retailer, offline, from [retail.toml](src/sendless/sim/retail.toml). Every number in that file is SOURCED, DERIVED, CALIBRATED or ASSUMPTION. Generation prints the published benchmarks it reproduces. `sendless economics` turns any experiment into revenue, discount, messaging cost and gross profit at your margin and volume, with 90% intervals:
+```bash
+sendless dataset --sessions 200000 --db retail.db --csv retail.csv
+sendless economics --db retail.db --source sim:retail --margin 0.45 --monthly-carts 100000 --current discount
+SENDLESS_DB=retail.db sendless serve --port 8002     # console: http://127.0.0.1:8002/console?source=sim:retail
+```
+
 **B8. Read the results**
 - **In Flagsmith:** open **Experiments**, then the experiment, and click **Refresh results** (at most every 5 minutes). Each arm shows *Collecting data* until it has 50 identities. After that it shows lift, the 95% credible interval, win probability and chance to be best.
 - **Locally:** run the `3. Verdict` tasks. Read the verdict once, after the planned traffic.
@@ -229,7 +242,7 @@ The evidence about real customers comes from **real visitors**, tagged `source=r
 | Number | Value | Basis |
 |---|---|---|
 | Carts abandoned | 70% | **Sourced:** [Baymard's average documented abandonment rate](https://baymard.com/lists/cart-abandonment-rate), 70.22% |
-| Email reminder lift over no message | about 1.4× | **Sourced (calibrated):** the visit lift of the email arm in [Hillstrom's randomized test](https://llenar70.github.io/allye-doc/blog/causal-post) of 64,000 customers, 15.1% vs 10.6%. That test was a 2008 catalogue email, not cart recovery, so it anchors the size of a message's effect, not its exact value. |
+| Email reminder lift over no message | about 1.4× | **Sourced (calibrated):** the visit lift of the women's-merchandise email arm in [Hillstrom's randomized test](https://llenar70.github.io/allye-doc/blog/causal-post) of 64,000 customers, 15.1% vs 10.6%. The men's arm lifted visits 1.73×, and we use the smaller lift. That test was a 2008 catalogue email, not cart recovery, so it anchors the size of a message's effect, not its exact value. |
 | WhatsApp message cost | ₹0.8631 | **Sourced:** Meta's India marketing rate, per [several Meta partners](https://ecorpit.com/whatsapp-business-api-cost-india-d2c-2026/) |
 | Price-sensitive shoppers | 30% | **Assumption, swept** |
 | Unwelcome messages | 4% of readers | **Assumption, swept.** An annoyed reader opts out and **stays away even if they'd have come back on their own**. So a message can lose money, and sending nothing can win. |
@@ -310,6 +323,30 @@ How to read it:
 - **Nothing is proven, and the rule says so.** With about 60–85 bags per arm, it keeps the reminder. Telling discount and reminder apart in this kind of crowd would take about 17,600 abandoned bags per arm. A small shop would rather not run its discount on a hunch for that long.
 - **Uneven split:** the reminder arm got 85 bags against 57–59 for the others. That is unlikely to be luck under an even split (p ≈ 0.03), so check the variant weights on the `cart_nudge` experiment in Flagsmith.
 
+### Retailer-scale pretend dataset (`sim:retail`)
+
+There are 200,000 shopping sessions in this dataset, and 153,176 abandoned carts went into the experiment. It was generated offline from [retail.toml](src/sendless/sim/retail.toml) with seed 1. It doesn't go through Flagsmith, because that would use up the free plan's 50,000 requests a month several times over. It reproduces the published benchmarks:
+
+| Benchmark | Target | Achieved | Source |
+|---|---|---|---|
+| Email open rate | 50.50% | 50.35% | Klaviyo abandoned-cart average |
+| Email click rate | 6.25% | 6.49% | Klaviyo |
+| Email placed-order rate | 3.33% | 3.24% | Klaviyo |
+| Email unsubscribe rate | 0.60% | 0.56% | Klaviyo |
+| Holdout order rate | 2.30% | 2.23% | derived from Hillstrom's randomized email test |
+
+`sendless verdict` says **SWITCH to the discount**, with a 100% chance it earns more *net revenue* per abandoned cart: ₹79.8 against ₹66.3 for the reminder and ₹44.0 for the holdout.
+
+`sendless economics` at a 45% gross margin and 100,000 abandoned carts a month says the *profit* gap is not proven:
+- The discount keeps ₹31.5 per cart and the reminder ₹29.6. The gap is +₹2.0, with a 90% interval of −₹0.2 to +₹4.1.
+- At a 25% margin, the discount loses ₹26.6 lakh a year.
+- The break-even margin is about 36%, with a 90% interval of 28–43%.
+- A dashboard would credit the reminder with ₹6.30–8.01 crore a year. It really adds ₹2.67 crore of revenue and ₹1.17 crore of profit over sending nothing.
+
+Seed 1 is the most cautious of five generated datasets. Across all five, the break-even is 25–36%, and at 45% margin the discount wins clearly in four ([scripts/retail_robustness.py](scripts/retail_robustness.py)).
+
+The full reading, the sensitivity sweep and the rollout plan are in [SendLess for online retailers](docs/for-retailers.md).
+
 ### Real visitors (`source = real`)
 
 > Fill this in from `sendless verdict --db real.db --source real` once real people have used the tunnel link. **Don't** copy numbers from anywhere else.
@@ -344,6 +381,8 @@ shopper taps link / comes back / buys / opts out ─► returned_to_cart · orde
 | [store.py](src/sendless/store.py) | SQLite: shoppers, carts, one experiment row per abandoned cart |
 | [sim/](src/sendless/sim) | pre-registered population, shopper behaviour, HTTP driver, sweep, and the outside crowd ([crowd.py](src/sendless/sim/crowd.py), [crowd.toml](src/sendless/sim/crowd.toml)) |
 | [verdict.py](src/sendless/verdict.py) | local Bayesian read-out and the decision rule |
+| [economics.py](src/sendless/economics.py) | revenue, discount, messaging cost and gross profit per arm; dashboard vs incremental; break-even margin; at your volume |
+| [sim/retail.py](src/sendless/sim/retail.py) | the retailer-scale dataset generator, calibrated by [retail.toml](src/sendless/sim/retail.toml) |
 | [setup_flagsmith.py](src/sendless/setup_flagsmith.py) | flags, metrics and experiment through the Flagsmith CLI |
 
 To do a dry run with no Flagsmith account, set `SENDLESS_FLAGS=local`. Arms are then assigned by hash and nothing is sent.
@@ -370,5 +409,5 @@ The experiment, flags and events stay the same. Only the ends change:
 - **Several comparisons.** Two challengers are compared against the control at 95%, with no correction for multiple comparisons. Treat a borderline result as "collect more data".
 
 ```bash
-pytest --cov      # 110 tests, about 93% line coverage
+pytest --cov      # 134 tests, about 93% line coverage
 ```

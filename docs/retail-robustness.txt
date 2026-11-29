@@ -1,0 +1,17 @@
+Seeds, 200,000 sessions each, at 100,000 abandoned carts a month:
+
+| Seed | Break-even margin (90%) | Discount − reminder at 25% | Discount − reminder at 35% | Discount − reminder at 45% | Discount − reminder at 60% |
+|---|---|---|---|---|---|
+| 1 | 36% (28%–43%) | -2.2 ₹/cart, -₹26.61 lakh/yr (clear) | -0.1 ₹/cart, -₹1.46 lakh/yr (noise) | +2.0 ₹/cart, ₹23.70 lakh/yr (noise) | +5.1 ₹/cart, ₹61.44 lakh/yr (clear) |
+| 2 | 27% (23%–31%) | -0.7 ₹/cart, -₹7.96 lakh/yr (noise) | +2.2 ₹/cart, ₹26.55 lakh/yr (clear) | +5.1 ₹/cart, ₹61.07 lakh/yr (clear) | +9.4 ₹/cart, ₹1.13 crore/yr (clear) |
+| 3 | 25% (22%–29%) | -0.1 ₹/cart, -₹1.68 lakh/yr (noise) | +3.1 ₹/cart, ₹36.78 lakh/yr (clear) | +6.3 ₹/cart, ₹75.23 lakh/yr (clear) | +11.1 ₹/cart, ₹1.33 crore/yr (clear) |
+| 4 | 30% (24%–35%) | -1.2 ₹/cart, -₹14.71 lakh/yr (clear) | +1.5 ₹/cart, ₹17.43 lakh/yr (noise) | +4.1 ₹/cart, ₹49.57 lakh/yr (clear) | +8.1 ₹/cart, ₹97.79 lakh/yr (clear) |
+| 5 | 26% (22%–30%) | -0.3 ₹/cart, -₹4.17 lakh/yr (noise) | +2.6 ₹/cart, ₹31.13 lakh/yr (clear) | +5.5 ₹/cart, ₹66.44 lakh/yr (clear) | +9.9 ₹/cart, ₹1.19 crore/yr (clear) |
+
+Break-even margin as the discount assumptions change (100,000 sessions each, seed 11):
+
+| Tap an offer → | 12% | 18% | 30% |
+|---|---|---|---|
+| buy with it 25% | 35% (21%–49%) | 30% (20%–40%) | 24% (19%–30%) |
+| buy with it 35% | 30% (20%–40%) | 26% (19%–32%) | 21% (17%–25%) |
+| buy with it 50% | 26% (19%–32%) | 22% (18%–26%) | 18% (16%–21%) |

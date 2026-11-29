@@ -62,3 +62,24 @@ def test_flagsmith_outage_is_shown_not_fatal(tmp_path):
             raise ConnectionError("flagsmith unreachable")
     page = client_with(tmp_path, flags=Down(10)).get("/console")
     assert page.status_code == 200 and "reach Flagsmith: ConnectionError" in page.text
+
+
+def test_console_shows_what_the_test_is_worth_at_the_merchants_size(tmp_path):
+    rows = (carts("holdout", 60, 5, 2, 900, source="sim:retail") + carts("reminder", 60, 9, 4, 900, source="sim:retail")
+            + carts("discount", 60, 9, 4, 900, source="sim:retail"))
+    client = client_with(tmp_path, rows=rows)
+    page = client.get("/console", params={"source": "sim:retail", "margin": 30, "monthly": 50000, "current": "reminder"})
+    assert "What it's worth at your size" in page.text and "600,000 abandoned carts a year" in page.text
+    assert "generated offline" in page.text  # the retailer dataset never claims to be Flagsmith identities
+    nonsense = client.get("/console", params={"source": "sim:retail", "margin": 500, "monthly": -3, "current": "x"})
+    assert nonsense.status_code == 200 and "1,200,000 abandoned carts a year" in nonsense.text
+
+
+def test_console_survives_absurd_volume_and_reads_a_fraction_as_a_margin(tmp_path):
+    rows = (carts("holdout", 60, 5, 2, 900, source="sim:retail") + carts("reminder", 60, 9, 4, 900, source="sim:retail")
+            + carts("discount", 60, 9, 4, 900, source="sim:retail"))
+    client = client_with(tmp_path, rows=rows)
+    huge = client.get("/console", params={"source": "sim:retail", "monthly": "1" + "0" * 30})
+    assert huge.status_code in (200, 422)  # never a 500
+    fraction = client.get("/console", params={"source": "sim:retail", "margin": 0.3})
+    assert 'name="margin" min="1" max="99" step="1" value="30"' in fraction.text

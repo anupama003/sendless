@@ -30,6 +30,8 @@ WIN_THRESHOLD = 0.95
 HARM_THRESHOLD = 0.90
 MIN_CARTS_PER_ARM = 50
 DRAWS = 4000
+LARGE_SAMPLE = 2000  # above this many carts an arm's mean is close to normal, so draw from that instead
+MIN_NONZERO_FOR_NORMAL = 200  # ...as long as enough of them have revenue; mostly-zero data stays on the bootstrap
 SEED = 7
 Z_ALPHA, Z_POWER = 1.959964, 0.841621  # two-sided 5% significance, 80% power
 
@@ -105,7 +107,15 @@ def _rate_draws(hits: int, n: int, rng: random.Random) -> list[float]:
 
 
 def _mean_draws(values: Sequence[float], rng: random.Random) -> list[float]:
-    """Bayesian bootstrap (Dirichlet weights): no normality assumption, so mostly-zero revenue is fine."""
+    """Bayesian bootstrap (Dirichlet weights): no normality assumption, so mostly-zero revenue is fine.
+
+    With more than LARGE_SAMPLE carts, MIN_NONZERO_FOR_NORMAL of them with revenue, the bootstrap is slow
+    (DRAWS x carts) and the mean is close to normal (central limit theorem), so draws come from a normal
+    with the sample mean and standard error.
+    """
+    if len(values) > LARGE_SAMPLE and sum(v != 0 for v in values) >= MIN_NONZERO_FOR_NORMAL:
+        mean, se = fmean(values), math.sqrt(pvariance(values) / len(values))
+        return [rng.gauss(mean, se) for _ in range(DRAWS)]
     draws = []
     for _ in range(DRAWS):
         weights = [rng.expovariate(1.0) for _ in values]
