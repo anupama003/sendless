@@ -2,16 +2,15 @@ import React from "react";
 import { AbsoluteFill, Audio, Sequence, staticFile } from "remotion";
 import { Fonts } from "../ui";
 import { Caption, Shell, Studio } from "./look";
-import { SEGMENTS } from "./narration";
+import { SEGMENTS, Segment } from "./narration";
 import { SCENES } from "./scenes";
 
 /**
- * The 5-minute story cut. One scene per narration segment (public/vo/story/<id>.mp3, ElevenLabs "Hope").
- * Each scene gets a lead-in before the voice and a tail after it; tails are sized so the cut lands on 300 s.
+ * Story cuts. One scene per narration segment (public/vo/story/<id>.mp3, ElevenLabs "Hope").
+ * Each scene gets a lead-in before the voice and a tail after it; tails are sized so a cut lands
+ * exactly on its target length. Captions are burned in and follow the voice.
  */
 export const FPS = 30;
-export const STORY_FRAMES = 300 * FPS;
-const LEAD = 30; // motion before the voice starts
 const OVERLAP = 10; // scenes cross-dissolve into each other
 
 /** Measured with `afinfo` on the ElevenLabs downloads (seconds). */
@@ -35,44 +34,66 @@ const VOICE_SECONDS: Record<string, number> = {
   cta: 18.05,
 };
 
-const voiceFrames = SEGMENTS.map((s) => Math.round(VOICE_SECONDS[s.id] * FPS));
-const spare = STORY_FRAMES - voiceFrames.reduce((a, b) => a + b, 0) - LEAD * SEGMENTS.length + OVERLAP * (SEGMENTS.length - 1);
-const TAIL = Math.floor(spare / SEGMENTS.length);
+type Cut = { ids: string[]; seconds: number; lead: number };
 
-export const TIMELINE = SEGMENTS.map((seg, i) => {
-  const extra = i === SEGMENTS.length - 1 ? spare - TAIL * SEGMENTS.length : 0;
-  return { seg, voice: voiceFrames[i], dur: LEAD + voiceFrames[i] + TAIL + extra };
-}).reduce<{ seg: (typeof SEGMENTS)[number]; voice: number; dur: number; start: number }[]>((acc, s, i) => {
-  const start = i === 0 ? 0 : acc[i - 1].start + acc[i - 1].dur - OVERLAP;
-  acc.push({ ...s, start });
-  return acc;
-}, []);
+/** The full story: all 17 scenes, 5:00. */
+export const LONG: Cut = { ids: SEGMENTS.map((s) => s.id), seconds: 300, lead: 30 };
 
-/** Where sentence `i` of a segment starts, scene-relative, by its share of the characters spoken. */
-function cueFor(sentences: string[], voice: number) {
-  const w = (s: string) => s.length + 6;
-  const total = sentences.reduce((a, s) => a + w(s), 0);
-  return (i: number) => LEAD + Math.round((sentences.slice(0, i).reduce((a, s) => a + w(s), 0) / total) * voice);
+/** The submission cut, under 3 minutes: problem, breakthrough, how it works, after, call to action. */
+export const SHORT: Cut = {
+  ids: ["priya-intro", "flood", "arjun", "problem", "breakthrough", "channels", "flags", "arjun-after", "meera-after", "dev-priya-after", "cta"],
+  seconds: 176,
+  lead: 20,
+};
+
+type Slot = { seg: Segment; voice: number; dur: number; start: number };
+
+export function timeline(cut: Cut): Slot[] {
+  const segs = cut.ids.map((id) => {
+    const seg = SEGMENTS.find((s) => s.id === id);
+    if (!seg) throw new Error(`unknown story segment ${id}`);
+    return seg;
+  });
+  const voice = segs.map((s) => Math.round(VOICE_SECONDS[s.id] * FPS));
+  const n = segs.length;
+  const spare = cut.seconds * FPS - voice.reduce((a, b) => a + b, 0) - cut.lead * n + OVERLAP * (n - 1);
+  if (spare < 0) throw new Error(`cut is too short for its narration by ${-spare} frames`);
+  const tail = Math.floor(spare / n);
+  const slots: Slot[] = [];
+  segs.forEach((seg, i) => {
+    const extra = i === n - 1 ? spare - tail * n : 0;
+    const dur = cut.lead + voice[i] + tail + extra;
+    const start = i === 0 ? 0 : slots[i - 1].start + slots[i - 1].dur - OVERLAP;
+    slots.push({ seg, voice: voice[i], dur, start });
+  });
+  return slots;
 }
 
-export const StoryVideo: React.FC = () => (
+/** Where sentence `i` of a segment starts, scene-relative, by its share of the characters spoken. */
+function cueFor(sentences: string[], voice: number, lead: number) {
+  const w = (s: string) => s.length + 6;
+  const total = sentences.reduce((a, s) => a + w(s), 0);
+  return (i: number) => lead + Math.round((sentences.slice(0, i).reduce((a, s) => a + w(s), 0) / total) * voice);
+}
+
+const StoryCut: React.FC<{ cut: Cut }> = ({ cut }) => (
   <AbsoluteFill>
     <Fonts />
     <Studio />
-    {TIMELINE.map(({ seg, voice, dur, start }) => {
+    {timeline(cut).map(({ seg, voice, dur, start }) => {
       const Scene = SCENES[seg.id];
-      const cue = cueFor(seg.sentences, voice);
+      const cue = cueFor(seg.sentences, voice, cut.lead);
       return (
         <Sequence key={seg.id} from={start} durationInFrames={dur}>
           <Shell duration={dur}>
             <Scene dur={dur} cue={cue} />
           </Shell>
-          <Sequence from={LEAD}>
+          <Sequence from={cut.lead}>
             <Audio src={staticFile(`vo/story/${seg.id}.mp3`)} />
           </Sequence>
           {seg.sentences.map((text, i) => {
             const from = cue(i);
-            const to = i + 1 < seg.sentences.length ? cue(i + 1) : LEAD + voice;
+            const to = i + 1 < seg.sentences.length ? cue(i + 1) : cut.lead + voice;
             return <Caption key={i} text={text} start={from} frames={to - from} />;
           })}
         </Sequence>
@@ -80,3 +101,8 @@ export const StoryVideo: React.FC = () => (
     })}
   </AbsoluteFill>
 );
+
+export const STORY_FRAMES = LONG.seconds * FPS;
+export const SHORT_FRAMES = SHORT.seconds * FPS;
+export const StoryVideo: React.FC = () => <StoryCut cut={LONG} />;
+export const StoryShort: React.FC = () => <StoryCut cut={SHORT} />;

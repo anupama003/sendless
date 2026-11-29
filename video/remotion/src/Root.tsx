@@ -5,7 +5,7 @@ import { PROOF_FRAMES, ProofStack } from "./scenes/ProofStack";
 import { RACE_FRAMES, RaceSplit } from "./scenes/RaceSplit";
 import { FullVideo } from "./full/FullVideo";
 import { TOTAL_FRAMES } from "./full/timeline";
-import { STORY_FRAMES, StoryVideo } from "./story/StoryVideo";
+import { SHORT_FRAMES, STORY_FRAMES, StoryShort, StoryVideo } from "./story/StoryVideo";
 
 const FPS = 30;
 const ASPECTS = [
@@ -23,6 +23,7 @@ const SCENES = [
 /** Every scene in every aspect: e.g. "RaceSplit-16x9", "ProofStack-9x16". Layouts adapt to the frame. */
 export const RemotionRoot: React.FC = () => (
   <>
+    <Composition id="StoryShort" component={StoryShort} durationInFrames={SHORT_FRAMES} fps={FPS} width={1920} height={1080} />
     <Composition id="StoryVideo" component={StoryVideo} durationInFrames={STORY_FRAMES} fps={FPS} width={1920} height={1080} />
     <Composition id="FullVideo" component={FullVideo} durationInFrames={TOTAL_FRAMES} fps={FPS} width={1920} height={1080} />
     {SCENES.flatMap((scene) =>

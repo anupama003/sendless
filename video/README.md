@@ -4,7 +4,8 @@ A 5-minute (300 s) explainer of how Footnote, the demo shoe shop, runs SendLess 
 
 | File | What it is |
 |---|---|
-| `remotion/out/SendLess-Footnote-story-5min.mp4` | **The story cut: the main video.** 5:00 at 1920×1080, with a female ElevenLabs narration and captions. Rendered by `StoryVideo`; not committed because of its size. |
+| `remotion/out/SendLess-Footnote-2m56.mp4` | **The submission cut, 2:56**, rendered by `StoryShort`. Under the hackathon's 3-minute limit, with 11 of the 17 story scenes: problem, breakthrough, channels, the one-click offer change, the after scenes, and the call to action. |
+| `remotion/out/SendLess-Footnote-story-5min.mp4` | **The long story cut.** 5:00 at 1920×1080, with a female ElevenLabs narration and captions. Rendered by `StoryVideo`; not committed because of its size. |
 | [remotion/src/story/](remotion/src/story) | The story cut: narration (`narration.ts`), personas and devices (`look.tsx`), channel screens (`screens.tsx`), 17 scenes (`scenes.tsx`) |
 | `remotion/out/SendLess-Footnote-deep-dive.mp4` | **The full video**, rendered by `FullVideo` (16:9, 3:41, voiceover included). Not committed because of its size; render it with the command below. |
 | [remotion/src/full/](remotion/src/full) | The full edit: five acts cut to the ElevenLabs voiceover in `remotion/public/vo/` |
@@ -21,6 +22,7 @@ A 5-minute (300 s) explainer of how Footnote, the demo shoe shop, runs SendLess 
 cd video/remotion
 npm install                 # Remotion 4.0.541, React 19.1.10
 npx remotion studio src/index.ts
+npx remotion render src/index.ts StoryShort out/SendLess-Footnote-2m56.mp4        # the 2:56 submission cut
 npx remotion render src/index.ts StoryVideo out/SendLess-Footnote-story-5min.mp4   # the 5-minute story cut
 npx remotion render src/index.ts FullVideo out/SendLess-Footnote-deep-dive.mp4       # the earlier 3:41 cut
 node render-all.mjs         # → out/RaceSplit-16x9.mp4 … out/ProofStack-1x1.mp4
