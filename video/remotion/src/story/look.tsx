@@ -152,18 +152,24 @@ export const Title: React.FC<{ text: string; at?: number; size?: number; align?:
       {text.split(" ").map((w, i) => {
         const p = progress(frame, at + i * 3, 14);
         const grad = w.startsWith("*") && w.endsWith("*");
+        const mark = progress(frame, at + i * 3 + 8, 16);
         return (
           <span
             key={i}
             style={{
               display: "inline-block",
               opacity: p,
-              filter: `blur(${(1 - p) * 8}px)`,
-              transform: `translateY(${(1 - p) * size * 0.35}px)`,
-              ...(grad ? { backgroundImage: GRAD, WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent" } : {}),
+              transform: `translateY(${(1 - p) * size * 0.3}px)`,
             }}
           >
-            {grad ? w.slice(1, -1) : w}
+            {grad ? (
+              <span style={{ position: "relative", display: "inline-block", zIndex: 0, padding: "0 0.08em", fontFamily: '"Instrument Serif", Georgia, serif', fontStyle: "italic", fontWeight: 400, fontSize: size * 1.12, letterSpacing: "-0.01em" }}>
+                <span style={{ position: "absolute", left: 0, right: 0, bottom: "0.14em", height: "0.34em", borderRadius: "0.06em", background: "rgba(200,245,96,.9)", transform: `scaleX(${mark})`, transformOrigin: "left center", zIndex: -1 }} />
+                {w.slice(1, -1)}
+              </span>
+            ) : (
+              w
+            )}
           </span>
         );
       })}

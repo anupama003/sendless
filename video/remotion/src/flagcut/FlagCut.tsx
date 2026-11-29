@@ -7,7 +7,7 @@ import { Backdrop, Caption, Chip, In, K } from "./kit";
 import { BEATS } from "./script";
 import { LEAD } from "./scenesA";
 import { Config, Kill, Segment } from "./scenesB";
-import { After, Business, Track } from "./scenesD";
+import { After, Business, Result, Track } from "./scenesD";
 import { VOICE } from "./voicemap";
 
 /**
@@ -39,18 +39,20 @@ const ORDER: { id: string; kind: Kind }[] = [
   { id: "config", kind: "flag" },
   { id: "kill", kind: "flag" },
   { id: "track", kind: "flag" },
+  { id: "result", kind: "flag" },
   { id: "after", kind: "flag" },
   { id: "dev-priya-after", kind: "story" },
   { id: "business", kind: "flag" },
   { id: "cta", kind: "story" },
 ];
 
-const FLAG_SCENES: Record<string, React.FC<{ v: number }>> = { segment: Segment, config: Config, kill: Kill, track: Track, after: After, business: Business };
+const FLAG_SCENES: Record<string, React.FC<{ v: number }>> = { segment: Segment, config: Config, kill: Kill, track: Track, result: Result, after: After, business: Business };
 
 /** What each beat says, for captions and sentence cues. */
 const NEW_LINES: Record<string, string[]> = {
   arjun: ["Meet Arjun, who runs growth at Footnote.", "His dashboard takes credit for every sale.", "Every order that came after a message, including Priya's."],
   track: ["Every return, order and opt-out flows back into Flagsmith as an event, and Flagsmith Experiments shows the winner live, on profit, not clicks."],
+  result: ["So we put it to the test.", "More than a thousand simulated shoppers went through the live Flagsmith experiment.", "Shoppers who got nothing spent half as much per cart.", "One reminder doubled it, and the discount added half again in revenue, all scored live by Flagsmith."],
   after: ["Here's what changed.", "Arjun finally sees which messages truly add revenue, and budgets on what's real.", "Meera knows when a discount pays, and when a simple reminder keeps more."],
   business: ["And it's not just Footnote.", "Any store with a cart can run the same fair test on Flagsmith, and watch revenue climb while sending less."],
 };
@@ -91,9 +93,8 @@ const Smooth: React.FC<{ dur: number; first: boolean; last: boolean; children: R
   const ease = { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.bezier(0.33, 0, 0.2, 1) } as const;
   const inP = first ? 1 : interpolate(f, [0, XFADE], [0, 1], ease);
   const outP = last ? 1 : interpolate(f, [dur - XFADE, dur], [1, 0], ease);
-  const drift = interpolate(f, [0, dur], [0, 1]);
   return (
-    <AbsoluteFill style={{ opacity: Math.min(inP, outP), transform: `translateY(${(1 - inP) * 18}px) scale(${0.99 + 0.01 * inP + 0.012 * drift + 0.01 * (1 - outP)})` }}>
+    <AbsoluteFill style={{ opacity: Math.min(inP, outP), transform: `translateY(${Math.round((1 - inP) * 16)}px)` }}>
       {children}
     </AbsoluteFill>
   );

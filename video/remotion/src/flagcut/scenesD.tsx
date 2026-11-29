@@ -218,3 +218,84 @@ export const Business: React.FC<SceneProps> = ({ v }) => {
     </AbsoluteFill>
   );
 };
+
+/** Live Flagsmith experiment, cart_nudge: exposures and revenue sums per variation (public/shots/analysis.png). */
+const ARMS_LIVE = [
+  { id: "No message", sub: "holdout", n: 371, sum: 24127, c: K.sky },
+  { id: "Reminder", sub: "control", n: 353, sum: 45400, c: K.violet },
+  { id: "Discount", sub: "10% off", n: 323, sum: 62575, c: K.pink },
+];
+
+/** "So we put it to the test..." — the experiment result as the breakthrough moment. */
+export const Result: React.FC<SceneProps> = ({ v }) => {
+  const frame = useCurrentFrame();
+  const shoppers = Math.round(interpolate(frame, [at(v, 0.08), at(v, 0.3)], [0, 1047], clamp));
+  const maxPer = 62575 / 323;
+  const barAt = [at(v, 0.38), at(v, 0.55), at(v, 0.68)];
+  return (
+    <AbsoluteFill>
+      <Headline text="So we put it to the *test.*" at={2} size={78} style={{ top: 56 }} />
+      <In at={LEAD} from="left" style={{ left: 110, top: 190 }}>
+        <UICard style={{ width: 1060, padding: "26px 34px" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <span style={{ fontFamily: FONTS.display, fontWeight: 600, fontSize: 30 }}>Revenue per abandoned cart</span>
+          </div>
+          <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-around", height: 470, marginTop: 10, borderBottom: `2px solid ${K.cardLine}` }}>
+            {ARMS_LIVE.map((a, i) => {
+              const per = a.sum / a.n;
+              const p = progress(frame, barAt[i], 26);
+              return (
+                <div key={a.id} style={{ display: "grid", justifyItems: "center", gap: 10, width: 240 }}>
+                  <span style={{ fontFamily: FONTS.display, fontWeight: 600, fontSize: 46, opacity: p }}>₹{Math.round(per * p)}</span>
+                  <div style={{ width: 170, height: (per / maxPer) * 340 * p, borderRadius: "16px 16px 0 0", background: a.c }} />
+                </div>
+              );
+            })}
+          </div>
+          <div style={{ display: "flex", justifyContent: "space-around", marginTop: 14 }}>
+            {ARMS_LIVE.map((a) => (
+              <div key={a.id} style={{ width: 240, textAlign: "center" }}>
+                <div style={{ fontSize: 26, fontWeight: 700 }}>{a.id}</div>
+                <div style={{ fontSize: 19, color: K.cardDim }}>
+                  {a.sub} · {a.n} shoppers
+                </div>
+              </div>
+            ))}
+          </div>
+        </UICard>
+      </In>
+      <In at={barAt[1] + 20} from="zoom" style={{ left: 520, top: 330 }}>
+        <Chip color={K.green} solid size={30}>
+          2× vs no message
+        </Chip>
+      </In>
+      <In at={barAt[2] + 20} from="zoom" style={{ left: 860, top: 230 }}>
+        <Chip color={K.pink} solid size={30}>
+          +50.6% revenue
+        </Chip>
+      </In>
+      <In at={at(v, 0.08)} from="right" style={{ left: 1230, top: 190 }}>
+        <UICard style={{ width: 580, padding: "26px 32px" }}>
+          <div style={{ fontSize: 22, color: K.cardDim }}>Live Flagsmith experiment</div>
+          <div style={{ fontFamily: FONTS.display, fontWeight: 600, fontSize: 96, letterSpacing: "-0.04em" }}>{shoppers.toLocaleString("en-IN")}</div>
+          <div style={{ fontSize: 26, fontWeight: 600 }}>shoppers in our live demo</div>
+        </UICard>
+      </In>
+      <In at={at(v, 0.8)} from="right" style={{ left: 1230, top: 470 }}>
+        <UICard style={{ width: 580, padding: "26px 32px", border: `3px solid ${K.green}` }}>
+          <div style={{ fontSize: 22, color: K.cardDim }}>Scored live by Flagsmith</div>
+          <div style={{ display: "flex", gap: 30, marginTop: 8 }}>
+            <span>
+              <div style={{ fontFamily: FONTS.display, fontWeight: 600, fontSize: 60, color: K.green }}>87%</div>
+              <div style={{ fontSize: 20, color: K.cardDim }}>chance to be best</div>
+            </span>
+            <span>
+              <div style={{ fontFamily: FONTS.display, fontWeight: 600, fontSize: 60, color: K.green }}>+50.6%</div>
+              <div style={{ fontSize: 20, color: K.cardDim }}>lift vs reminder</div>
+            </span>
+          </div>
+        </UICard>
+      </In>
+    </AbsoluteFill>
+  );
+};

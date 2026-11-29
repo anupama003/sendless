@@ -19,6 +19,7 @@ export const VOICE: Record<string, Voice> = {
   "config": { file: "flag/take", chunks: [[56.7, 58.77], [59.01, 60.94], [61.25, 63.31], [63.47, 64.62]] },
   "kill": { file: "flag/take", chunks: [[65.2, 66.45], [66.68, 69.1], [69.36, 70.0]] },
   "track": { file: "flag/take3", chunks: [[9.35, 13.74], [14.01, 16.6], [16.8, 17.48]] },
+  "result": { file: "flag/take4", chunks: [[0, 1.82], [2.11, 6.39], [6.67, 9.61], [9.97, 11.71], [11.83, 14.58], [14.77, 16.66]] },
   "after": { file: "flag/take3", chunks: [[17.79, 18.51], [19.0, 20.02], [20.31, 23.76], [23.88, 25.43], [25.78, 29.65]] },
   "dev-priya-after": { file: "story/dev-priya-after", chunks: [[0, 2.79], [3.11, 7.31]] },
   "business": { file: "flag/take3", chunks: [[30.12, 31.34], [31.68, 35.03], [35.27, 37.71]] },

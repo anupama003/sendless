@@ -83,22 +83,10 @@ export const Headline: React.FC<{ text: string; at: number; size?: number; style
         const clean = w.replace(/\*/g, "");
         const mark = progress(frame, at + i * 3 + 8, 16);
         return (
-          <span key={i} style={{ display: "inline-block", marginRight: size * 0.24, opacity: p, transform: `translateY(${(1 - p) * 40}px)`, filter: `blur(${(1 - p) * 6}px)` }}>
+          <span key={i} style={{ display: "inline-block", marginRight: size * 0.24, opacity: p, transform: `translateY(${(1 - p) * 32}px)` }}>
             {hi ? (
-              <span
-                style={{
-                  fontFamily: SERIF,
-                  fontStyle: "italic",
-                  fontWeight: 400,
-                  fontSize: size * 1.12,
-                  letterSpacing: "-0.01em",
-                  padding: "0 .08em",
-                  backgroundImage: "linear-gradient(rgba(200,245,96,.85), rgba(200,245,96,.85))",
-                  backgroundRepeat: "no-repeat",
-                  backgroundPosition: "0 88%",
-                  backgroundSize: `${mark * 100}% 34%`,
-                }}
-              >
+              <span style={{ position: "relative", display: "inline-block", zIndex: 0, padding: "0 0.08em", fontFamily: SERIF, fontStyle: "italic", fontWeight: 400, fontSize: size * 1.12, letterSpacing: "-0.01em" }}>
+                <span style={{ position: "absolute", left: 0, right: 0, bottom: "0.14em", height: "0.34em", borderRadius: "0.06em", background: "rgba(200,245,96,.9)", transform: `scaleX(${mark})`, transformOrigin: "left center", zIndex: -1 }} />
                 {clean}
               </span>
             ) : (
@@ -316,9 +304,12 @@ export const Caption: React.FC<{ text: string; frames: number }> = ({ text, fram
   const chunk = Math.floor(cur / CHUNK);
   const shown = words.slice(chunk * CHUNK, chunk * CHUNK + CHUNK);
   if (frame < 0 || frame > frames + 6) return null;
+  const chunkAt = starts[chunk * CHUNK] ?? 0;
+  const enter = interpolate(frame, [chunkAt, chunkAt + 6], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const fade = interpolate(frame, [0, 6, frames, frames + 6], [0, 1, 1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   return (
-    <div style={{ position: "absolute", left: 0, right: 0, bottom: 40, display: "flex", justifyContent: "center" }}>
-      <div style={{ padding: "10px 22px", borderRadius: 14, background: "rgba(255,255,255,.94)", border: "1px solid #e4e1ef", boxShadow: "0 16px 30px -18px rgba(40,30,110,.4)", fontFamily: FONTS.text, fontWeight: 600, fontSize: 34, color: "rgba(21,18,46,.4)" }}>
+    <div style={{ position: "absolute", left: 0, right: 0, bottom: 40, display: "flex", justifyContent: "center", opacity: fade }}>
+      <div style={{ padding: "10px 22px", borderRadius: 14, background: "rgba(255,255,255,.94)", border: "1px solid #e4e1ef", boxShadow: "0 16px 30px -18px rgba(40,30,110,.4)", fontFamily: FONTS.text, fontWeight: 600, fontSize: 34, color: "rgba(21,18,46,.4)", opacity: chunk > 0 ? 0.35 + 0.65 * enter : 1, transform: `translateY(${chunk > 0 ? (1 - enter) * 8 : 0}px)` }}>
         {shown.map((w, i) => {
           const idx = chunk * CHUNK + i;
           return (
