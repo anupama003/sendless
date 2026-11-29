@@ -15,6 +15,8 @@ A 5-minute (300 s) explainer of how Footnote, the demo shoe shop, runs SendLess 
 
 ## Render
 
+> **Voice files aren't in the repo.** The ElevenLabs takes live in `remotion/public/vo/` on the maker's machine. To render, generate them from the text in `remotion/src/story/narration.ts` (one file per segment id), or ask the maker for them.
+
 ```bash
 cd video/remotion
 npm install                 # Remotion 4.0.541, React 19.1.10

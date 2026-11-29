@@ -10,3 +10,10 @@ flagsmith-state.json
 public-url.txt
 *.csv
 !docs/*.csv
+
+# media for the video: rendered or generated locally, not needed by judges
+video/remotion/public/vo/
+*.mp4
+*.mp3
+*.mov
+*.webm
