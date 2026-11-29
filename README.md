@@ -179,15 +179,15 @@ sendless verdict --db sim.db --source sim:v2
 
 **B5. Open the merchant console** at <http://127.0.0.1:8001/console>. Use the switcher to choose **Simulated (calibrated)**, **Real visitors** or **All traffic**; the page refreshes every 15 seconds. It opens only from this machine. To open it through a tunnel, put `SENDLESS_CONSOLE_TOKEN=<something random>` in `.env` and visit `/console?token=<that value>` once. The token is swapped for a cookie straight away.
 
-**B6. Run the experiment.** Simulate 600 shoppers, then repeat with new seeds if you want more data. Both stores send events to the same Flagsmith experiment, and the `source` trait (`real` or `sim:main`) keeps the two kinds of traffic apart.
+**B6. Run the experiment.** Simulate 600 shoppers, then repeat with new seeds if you want more data. Both stores send events to the same Flagsmith experiment, and the `source` trait (`real` or `sim:v2`) keeps the two kinds of traffic apart.
 
 **B7. Let real people in.** Nobody else can reach `localhost`. Pick one way to share the store:
 - **A quick tunnel from your laptop** (stays up while your laptop is on):
   ```bash
   brew install cloudflared
-  cloudflared tunnel --url http://127.0.0.1:8000
+  cloudflared tunnel --protocol http2 --url http://127.0.0.1:8000
   ```
-  Share the `https://…trycloudflare.com` address it prints.
+  Share the `https://…trycloudflare.com` address it prints. Quick-tunnel addresses change every restart and can expire, so check the link before you post it. `--protocol http2` avoids networks that block QUIC.
 - **A GitHub Codespace** on this repo, using the same steps. In the **Ports** tab, set port 8000 to **Public**. It stops after 30 idle minutes by default. The VS Code task `Public tunnel to the shop (port 8000)` runs the cloudflared command for you.
 - **A container host:** deploy the `Dockerfile` (Render, Railway, Fly.io) with `FLAGSMITH_ENVIRONMENT_KEY` and `SENDLESS_ABANDON_AFTER_S=120`. Mount a disk at `/data` to keep the database.
 
@@ -258,9 +258,31 @@ Run on 29 Nov 2026 with the committed population. The output is pasted as printe
 
 ## Results
 
-> Fill this in from your own experiment. **Don't** copy numbers from anywhere else.
+### Simulated, calibrated population (`sim:v2`), live through Flagsmith
 
-| Arm | Abandoned carts | Came back | Ordered | ₹ per cart | Opted out |
+900 simulated shoppers, seed 7, sent over HTTP to the store on port 8001 on 29 Nov 2026. Every arm assignment came from the running Flagsmith experiment. This is the output of `sendless verdict --db sim.db --source sim:v2`, pasted as printed:
+
+```text
+arm         carts  came back  ordered  ₹ paid/cart  ₹ net/cart  opt-out  ₹ discount  ₹ messages  P(net > reminder)
+holdout       207      15.5%     7.7%          146       145.7     0.0%           0           0                 4%
+reminder      232      30.2%    12.5%          259       258.7     1.7%           0         129
+discount      208      33.2%    17.8%          356       355.0     1.4%        7661         118                89%
+
+KEEP: Nothing beats the reminder on net revenue per abandoned cart with 95% confidence.
+To confirm today's holdout-vs-reminder gap in a real test (80% power): 583 abandoned carts per arm.
+To confirm today's discount-vs-reminder gap in a real test (80% power): 1,164 abandoned carts per arm.
+```
+
+What this does and doesn't show:
+- **The pipeline works end to end:** Flagsmith assigns the arm, the store sends the message, Flagsmith receives the events, the message cost is subtracted, and the pre-registered rule makes the call.
+- **The decision is KEEP.** The discount leads by about ₹96 per cart, but an 89% chance is below the 95% bar, so the rule says keep the reminder. That's the rule doing its job, not a failure.
+- **It isn't evidence about real shoppers.** The population is an assumption (see the sources table). Its only output is the traffic a real test would need: about 1,200 abandoned carts per arm to settle discount against reminder.
+
+### Real visitors (`source = real`)
+
+> Fill this in from `sendless verdict --db real.db --source real` once real people have used the tunnel link. **Don't** copy numbers from anywhere else.
+
+| Arm | Abandoned carts | Came back | Ordered | ₹ net per cart | Opted out |
 |---|---|---|---|---|---|
 | holdout | | | | | |
 | reminder | | | | | |
