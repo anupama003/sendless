@@ -1,94 +1,143 @@
 import React from "react";
-import { AbsoluteFill, Audio, interpolate, Sequence, staticFile, useCurrentFrame } from "remotion";
+import { AbsoluteFill, Audio, Easing, interpolate, Sequence, staticFile, useCurrentFrame } from "remotion";
 import { Fonts } from "../ui";
-import { Backdrop, Caption } from "./kit";
+import { SEGMENTS } from "../story/narration";
+import { SCENES as STORY } from "../story/scenes";
+import { Backdrop, Caption, Chip, In, K } from "./kit";
 import { BEATS } from "./script";
-import { Claim, Hook, LEAD, Meet, SceneProps, Split, Truth } from "./scenesA";
-import { Config, Cta, Kill, Results, Segment } from "./scenesB";
-import { Decide, Events, How, Retail } from "./scenesC";
+import { LEAD } from "./scenesA";
+import { Config, Kill, Segment } from "./scenesB";
+import { After, Business, Track } from "./scenesD";
+import { VOICE } from "./voicemap";
 
 /**
- * The Flagsmith cut: two ElevenLabs takes (public/vo/flag/take*.mp3, "Hope", Eleven v4) played 1.1×
- * faster, sliced per beat so each scene starts on its line. Slice times were measured from the
- * take's pauses.
+ * The 3:00 cut. Persona story → Flagsmith at the core → what changed → every store → call to action.
+ * The narration runs continuously: each beat's speech chunks (voicemap.ts) are laid back to back with
+ * only a breath between lines, at one playback rate chosen so the cut lands on exactly 3:00.
+ * Scenes start LEAD frames before their line and crossfade into the next one.
  */
 const FPS = 30;
-const RATE = 1.1;
-const OVERLAP = 8;
 export const FLAG_SECONDS = 180;
+export const FLAG_FRAMES = FLAG_SECONDS * FPS;
+const INTRO = LEAD / FPS; // the first scene's lead-in, seconds
+const OUTRO = 3.2; // end card after the last line, seconds
+const BREATH = 0.14; // between beats, seconds
+const XFADE = 16; // crossfade, frames
 
-/** [take file, start, end] of each beat, seconds. */
-const SLICES: Record<string, [string, number, number]> = {
-  hook: ["take", 0.05, 6.12],
-  claim: ["take", 6.4, 12.68],
-  truth: ["take", 13.1, 25.6],
-  meet: ["take", 26.33, 33.28],
-  how: ["take2", 0.03, 11.27],
-  split: ["take", 33.82, 46.9],
-  segment: ["take", 47.36, 56.23],
-  config: ["take", 56.7, 64.62],
-  kill: ["take", 65.2, 70.0],
-  events: ["take2", 11.7, 23.08],
-  results: ["take", 70.66, 88.74],
-  decide: ["take2", 23.45, 35.62],
-  retail: ["take2", 36.05, 49.4],
-  cta: ["take", 89.2, 97.95],
+type Kind = "story" | "flag";
+const ORDER: { id: string; kind: Kind }[] = [
+  { id: "priya-intro", kind: "story" },
+  { id: "flood", kind: "story" },
+  { id: "arjun", kind: "story" },
+  { id: "meera", kind: "story" },
+  { id: "dev", kind: "story" },
+  { id: "problem", kind: "story" },
+  { id: "breakthrough", kind: "story" },
+  { id: "decide", kind: "story" },
+  { id: "segment", kind: "flag" },
+  { id: "channels", kind: "story" },
+  { id: "config", kind: "flag" },
+  { id: "kill", kind: "flag" },
+  { id: "track", kind: "flag" },
+  { id: "after", kind: "flag" },
+  { id: "dev-priya-after", kind: "story" },
+  { id: "business", kind: "flag" },
+  { id: "cta", kind: "story" },
+];
+
+const FLAG_SCENES: Record<string, React.FC<{ v: number }>> = { segment: Segment, config: Config, kill: Kill, track: Track, after: After, business: Business };
+
+/** What each beat says, for captions and sentence cues. */
+const NEW_LINES: Record<string, string[]> = {
+  arjun: ["Meet Arjun, who runs growth at Footnote.", "His dashboard takes credit for every sale.", "Every order that came after a message, including Priya's."],
+  track: ["Every return, order and opt-out flows back into Flagsmith as an event, and Flagsmith Experiments shows the winner live, on profit, not clicks."],
+  after: ["Here's what changed.", "Arjun finally sees which messages truly add revenue, and budgets on what's real.", "Meera knows when a discount pays, and when a simple reminder keeps more."],
+  business: ["And it's not just Footnote.", "Any store with a cart can run the same fair test on Flagsmith, and watch revenue climb while sending less."],
 };
+const sentencesOf = (id: string): string[] =>
+  NEW_LINES[id] ?? SEGMENTS.find((s) => s.id === id)?.sentences ?? [BEATS.find((b) => b.id === id)?.text ?? ""];
 
-const SCENES: Record<string, React.FC<SceneProps>> = { how: How, events: Events, decide: Decide, retail: Retail, hook: Hook, claim: Claim, truth: Truth, meet: Meet, split: Split, segment: Segment, config: Config, kill: Kill, results: Results, cta: Cta };
+const speechSeconds = (id: string) => VOICE[id].chunks.reduce((a, [s, e]) => a + (e - s), 0);
+const TOTAL_SPEECH = ORDER.reduce((a, b) => a + speechSeconds(b.id), 0);
+const RATE = TOTAL_SPEECH / (FLAG_SECONDS - INTRO - OUTRO - BREATH * (ORDER.length - 1));
 
-/** Extra visual time after the voice, per beat (relative weights); the rest of the target is shared out. */
-const TAIL_WEIGHT: Record<string, number> = { how: 1.2, events: 1.2, decide: 1.2, retail: 1.2, hook: 1, claim: 0.8, truth: 1, meet: 1.2, split: 1.2, segment: 1, config: 1.2, kill: 1.2, results: 1.6, cta: 2 };
+type Slot = { id: string; kind: Kind; voiceAt: number; v: number; chunks: { at: number; from: number; to: number }[] };
 
-type Slot = { id: string; text: string; v: number; dur: number; start: number };
-
-function timeline(): Slot[] {
-  const voice = BEATS.map((b) => Math.round(((SLICES[b.id][2] - SLICES[b.id][1]) / RATE) * FPS));
-  const used = voice.reduce((a, b) => a + b, 0) + LEAD * BEATS.length - OVERLAP * (BEATS.length - 1);
-  const spare = FLAG_SECONDS * FPS - used;
-  if (spare < 0) throw new Error(`Flag cut is ${-spare} frames too short for its narration`);
-  const wsum = BEATS.reduce((a, b) => a + TAIL_WEIGHT[b.id], 0);
-  const tails = BEATS.map((b) => Math.floor((spare * TAIL_WEIGHT[b.id]) / wsum));
-  tails[tails.length - 1] += spare - tails.reduce((a, b) => a + b, 0);
-  const slots: Slot[] = [];
-  BEATS.forEach((b, i) => {
-    const dur = LEAD + voice[i] + tails[i];
-    const start = i === 0 ? 0 : slots[i - 1].start + slots[i - 1].dur - OVERLAP;
-    slots.push({ id: b.id, text: b.text, v: voice[i], dur, start });
+function slots(): Slot[] {
+  let t = INTRO;
+  return ORDER.map(({ id, kind }) => {
+    const voiceAt = t;
+    const chunks = VOICE[id].chunks.map(([s, e]) => {
+      const c = { at: t, from: s, to: e };
+      t += (e - s) / RATE;
+      return c;
+    });
+    const v = Math.round((t - voiceAt) * FPS);
+    t += BREATH;
+    return { id, kind, voiceAt, v, chunks };
   });
-  return slots;
 }
 
-/** Scene enter (rise + de-blur) and exit (fade + slight zoom) over the shared backdrop. */
-const Frame: React.FC<{ dur: number; children: React.ReactNode }> = ({ dur, children }) => {
-  const f = useCurrentFrame();
-  const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
-  const inP = interpolate(f, [0, 10], [0, 1], clamp);
-  const outP = interpolate(f, [dur - OVERLAP, dur], [1, 0], clamp);
-  const push = interpolate(f, [0, dur], [1, 1.03]);
-  return <AbsoluteFill style={{ opacity: Math.min(inP, outP), transform: `scale(${push * (1.04 - 0.04 * inP)})`, filter: `blur(${(1 - inP) * 10}px)` }}>{children}</AbsoluteFill>;
+/** Where sentence i starts inside a scene, by its share of the characters spoken. */
+const cueFor = (sentences: string[], v: number) => {
+  const w = (s: string) => s.length + 4;
+  const total = sentences.reduce((a, s) => a + w(s), 0);
+  return (i: number) => LEAD + Math.round((sentences.slice(0, i).reduce((a, s) => a + w(s), 0) / total) * v);
 };
 
-export const FLAG_FRAMES = FLAG_SECONDS * FPS;
+/** Smooth crossfade: ease in with a small rise, ease out with a slight push. No blur pops. */
+const Smooth: React.FC<{ dur: number; first: boolean; last: boolean; children: React.ReactNode }> = ({ dur, first, last, children }) => {
+  const f = useCurrentFrame();
+  const ease = { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.bezier(0.33, 0, 0.2, 1) } as const;
+  const inP = first ? 1 : interpolate(f, [0, XFADE], [0, 1], ease);
+  const outP = last ? 1 : interpolate(f, [dur - XFADE, dur], [1, 0], ease);
+  const drift = interpolate(f, [0, dur], [0, 1]);
+  return (
+    <AbsoluteFill style={{ opacity: Math.min(inP, outP), transform: `translateY(${(1 - inP) * 18}px) scale(${0.99 + 0.01 * inP + 0.012 * drift + 0.01 * (1 - outP)})` }}>
+      {children}
+    </AbsoluteFill>
+  );
+};
 
-export const FlagCut: React.FC = () => (
-  <AbsoluteFill>
-    <Fonts />
-    <Backdrop />
-    {timeline().map(({ id, text, v, dur, start }) => {
-      const Scene = SCENES[id];
-      const [take, from, to] = SLICES[id];
-      return (
-        <Sequence key={id} from={start} durationInFrames={dur}>
-          <Frame dur={dur}>
-            <Scene v={v} />
-          </Frame>
-          <Sequence from={LEAD}>
-            <Audio src={staticFile(`vo/flag/${take}.mp3`)} startFrom={Math.round(from * FPS)} endAt={Math.round(to * FPS)} playbackRate={RATE} />
-            <Caption text={text} frames={v} />
+export const FlagCut: React.FC = () => {
+  const list = slots();
+  return (
+    <AbsoluteFill>
+      <Fonts />
+      <Backdrop />
+      {list.map((s, i) => {
+        const from = i === 0 ? 0 : Math.round(s.voiceAt * FPS) - LEAD;
+        const next = i + 1 < list.length ? Math.round(list[i + 1].voiceAt * FPS) - LEAD : FLAG_FRAMES;
+        const dur = Math.min(FLAG_FRAMES - from, next - from + (i + 1 < list.length ? XFADE : 0));
+        const sentences = sentencesOf(s.id);
+        const cue = cueFor(sentences, s.v);
+        const StoryScene = STORY[s.id];
+        const FlagScene = FLAG_SCENES[s.id];
+        return (
+          <Sequence key={s.id} from={from} durationInFrames={dur}>
+            <Smooth dur={dur} first={i === 0} last={i === list.length - 1}>
+              {s.kind === "story" ? <StoryScene dur={dur} cue={cue} /> : <FlagScene v={s.v} />}
+              {i === 0 && (
+                <In at={6} from="down" style={{ left: 0, right: 0, top: 44, display: "flex", justifyContent: "center" }}>
+                  <Chip color={K.violet} size={28}>
+                    👟 Footnote · our example shoe store
+                  </Chip>
+                </In>
+              )}
+            </Smooth>
+            <Sequence from={LEAD} durationInFrames={s.v + 6}>
+              <Caption text={sentences.join(" ")} frames={s.v} />
+            </Sequence>
           </Sequence>
-        </Sequence>
-      );
-    })}
-  </AbsoluteFill>
-);
+        );
+      })}
+      {list.flatMap((s) =>
+        s.chunks.map((c, k) => (
+          <Sequence key={`${s.id}-${k}`} from={Math.round(c.at * FPS)} durationInFrames={Math.ceil(((c.to - c.from) / RATE) * FPS) + 1}>
+            <Audio src={staticFile(`vo/${VOICE[s.id].file}.mp3`)} startFrom={Math.round(c.from * FPS)} endAt={Math.round(c.to * FPS)} playbackRate={RATE} />
+          </Sequence>
+        )),
+      )}
+    </AbsoluteFill>
+  );
+};

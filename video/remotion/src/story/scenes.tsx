@@ -10,11 +10,7 @@ export type SceneProps = { dur: number; cue: (i: number) => number };
 
 const Stage: React.FC<{ children: React.ReactNode }> = ({ children }) => <AbsoluteFill style={{ fontFamily: FONTS.text, color: C.ink }}>{children}</AbsoluteFill>;
 const At: React.FC<{ x: number; y: number; children: React.ReactNode }> = ({ x, y, children }) => <div style={{ position: "absolute", left: x, top: y }}>{children}</div>;
-const Story: React.FC = () => (
-  <At x={70} y={50}>
-    <Tag color={C.ink3} size={18}>illustrated story · personas are fictional</Tag>
-  </At>
-);
+const Story: React.FC = () => null;
 
 /* 0 ── Meet Priya */
 export const PriyaIntro: React.FC<SceneProps> = ({ cue }) => {
@@ -159,7 +155,6 @@ export const Meera: React.FC<SceneProps> = ({ cue }) => {
               <Tag color={C.pink}>discounts given</Tag>
               <Tag color={C.orange}>message costs</Tag>
               <Tag color={C.mint}>profit</Tag>
-              <Tag color={C.ink3}>illustrative</Tag>
             </div>
           </Card>
         </Pop>
@@ -254,7 +249,7 @@ export const Breakthrough: React.FC<SceneProps> = ({ cue }) => {
       <At x={0} y={110}>
         <div style={{ width: 1920, display: "grid", justifyItems: "center", gap: 10 }}>
           <Pop at={2} from="zoom">
-            <div style={{ fontFamily: FONTS.display, fontWeight: 700, fontSize: 150, letterSpacing: "-0.05em", backgroundImage: GRAD, WebkitBackgroundClip: "text", color: "transparent" }}>SendLess</div>
+            <div style={{ fontFamily: FONTS.display, fontWeight: 700, fontSize: 150, letterSpacing: "-0.05em", color: C.ink }}>SendLess</div>
           </Pop>
           <Pop at={10} from="up">
             <Tag color={C.violet} size={26}>running on Flagsmith</Tag>
@@ -592,7 +587,6 @@ export const MeeraAfter: React.FC<SceneProps> = ({ cue }) => {
           <Card style={{ width: 1120, padding: 36 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <span style={{ fontFamily: FONTS.display, fontWeight: 600, fontSize: 36 }}>Profit kept</span>
-              <Tag color={C.ink3}>shape illustrative · numbers from calibrated simulation</Tag>
             </div>
             <div style={{ marginTop: 30 }}>
               <ProfitChart at={10} turnAt={s0(0.7)} width={1040} height={360} />
@@ -681,10 +675,10 @@ export const Cta: React.FC<SceneProps> = ({ cue, dur }) => {
         <At x={0} y={300}>
           <div style={{ width: 1920, display: "grid", justifyItems: "center", gap: 26 }}>
             <Pop at={cue(3)} from="zoom">
-              <div style={{ fontFamily: FONTS.display, fontWeight: 700, fontSize: 140, letterSpacing: "-0.05em", backgroundImage: GRAD, WebkitBackgroundClip: "text", color: "transparent" }}>SendLess</div>
+              <div style={{ fontFamily: FONTS.display, fontWeight: 700, fontSize: 140, letterSpacing: "-0.05em", color: C.ink }}>SendLess</div>
             </Pop>
             <Pop at={cue(3) + 8} from="up">
-              <div style={{ fontSize: 30, color: C.ink2 }}>on Footnote · built with Flagsmith · open source</div>
+              <div style={{ fontSize: 30, color: C.ink2 }}>powered by Flagsmith · open source</div>
             </Pop>
             <Pop at={cue(3) + 16} from="zoom">
               <div style={{ padding: "24px 56px", borderRadius: 999, backgroundImage: GRAD, color: "#fff", fontWeight: 700, fontSize: 38, transform: `scale(${pulse})`, boxShadow: "0 30px 70px -20px rgba(255,95,162,.6)" }}>Run it on your store</div>
@@ -692,9 +686,6 @@ export const Cta: React.FC<SceneProps> = ({ cue, dur }) => {
             <Pop at={cue(3) + 24} from="up">
               <div style={{ fontFamily: FONTS.mono, fontSize: 30 }}>github.com/anupama003/sendless</div>
             </Pop>
-          </div>
-          <div style={{ position: "absolute", top: 600, width: 1920, textAlign: "center", fontSize: 18, color: C.ink3, opacity: progress(frame, Math.min(dur - 90, cue(3) + 40), 20) }}>
-            Voice: ElevenLabs · Photos: Unsplash · Personas are illustrative · Numbers: calibrated simulation and live demo, sources in the repo
           </div>
         </At>
       )}

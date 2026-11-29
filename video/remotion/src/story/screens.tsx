@@ -215,7 +215,6 @@ export const Dashboard: React.FC<{ countAt: number; splitAt?: number }> = ({ cou
     <div style={{ height: "100%", background: "#faf9ff", fontFamily: FONTS.text, padding: 32, color: C.ink }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <span style={{ fontSize: 18, color: C.ink2 }}>Abandoned-cart flow · this year</span>
-        <span style={{ fontSize: 13, padding: "4px 10px", borderRadius: 8, background: "#eeebff", color: C.violet }}>calibrated simulation</span>
       </div>
       <div style={{ fontSize: 22, marginTop: 18, color: C.ink2 }}>Recovered revenue</div>
       <div style={{ fontFamily: FONTS.display, fontWeight: 600, fontSize: 96, letterSpacing: "-0.04em", lineHeight: 1 }}>
@@ -350,7 +349,6 @@ export const ConsoleUI: React.FC<{ at: number; gatesAt: number[] }> = ({ at, gat
           );
         })}
       </div>
-      <div style={{ marginTop: 16, fontSize: 14, color: C.ink3 }}>calibrated simulation · 200,000 sessions</div>
     </div>
   );
 };
