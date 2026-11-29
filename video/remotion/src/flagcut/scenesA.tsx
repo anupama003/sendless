@@ -126,7 +126,6 @@ export const Truth: React.FC<SceneProps> = ({ v }) => {
               </div>
             </div>
           ))}
-          <div style={{ fontSize: 20, color: K.dim }}>Calibrated simulation · numbers in the SendLess README</div>
         </Glass>
       </In>
       <In at={at(v, 0.52)} from="zoom" style={{ left: 1300, top: 640 }}>

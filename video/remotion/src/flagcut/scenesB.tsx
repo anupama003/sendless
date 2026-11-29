@@ -213,7 +213,7 @@ export const Results: React.FC<SceneProps> = ({ v }) => {
           <UICard style={{ width: 1160, padding: "26px 32px" }}>
             <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
               <span style={{ fontFamily: FONTS.mono, fontWeight: 600, fontSize: 30 }}>cart_nudge</span>
-              <span style={{ marginLeft: "auto", fontSize: 20, color: K.cardDim }}>calibrated simulation · after discount and message cost</span>
+              <span style={{ marginLeft: "auto", fontSize: 20, color: K.cardDim }}>after discount and message cost</span>
             </div>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "16px 0 10px" }}>
               {METRICS.map((m, i) => (
@@ -284,7 +284,6 @@ export const Results: React.FC<SceneProps> = ({ v }) => {
                 {zone === "reminder" ? "reminder wins" : zone === "discount" ? "discount wins" : "too close"}
               </span>
             </div>
-            <div style={{ fontSize: 18, color: K.dim, marginTop: 12 }}>Calibrated simulation, five datasets</div>
           </Glass>
         </In>
       </div>
