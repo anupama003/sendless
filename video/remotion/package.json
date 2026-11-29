@@ -1,0 +1,20 @@
+{
+  "name": "sendless-video",
+  "private": true,
+  "description": "Motion sequences for the SendLess on Footnote deep-dive video, rendered with Remotion.",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "render:all": "node render-all.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.541",
+    "react": "19.1.10",
+    "react-dom": "19.1.10",
+    "remotion": "4.0.541"
+  },
+  "devDependencies": {
+    "@types/react": "19.1.10",
+    "typescript": "5.9.3"
+  }
+}

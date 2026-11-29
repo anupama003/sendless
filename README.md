@@ -17,6 +17,8 @@
 
 Product photos are from [Unsplash](https://unsplash.com/license), chosen with no brand marks visible. Icons are drawn in the [Lucide](https://lucide.dev) style.
 
+**Video:** the [5-minute deep-dive package](video/README.md) has the script, Remotion motion sequences in 16:9, 9:16 and 1:1, an export blueprint and thumbnails.
+
 Built for **Toggle Wars: the Flagsmith Experimentation Hackathon** (Track 1, "Test Something Real").
 
 **New here?** [SendLess, in plain words](docs/the-story.md) explains the problem, the test, a shopper's journey and what is real and what is pretend, without jargon.
