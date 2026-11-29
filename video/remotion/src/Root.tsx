@@ -8,6 +8,8 @@ import { TOTAL_FRAMES } from "./full/timeline";
 import { SHORT_FRAMES, STORY_FRAMES, StoryShort, StoryVideo } from "./story/StoryVideo";
 import { THUMB_FRAME, Thumbnail } from "./thumbnail/Thumbnail";
 import { Hero } from "./thumbnail/Hero";
+import { FLAG_FRAMES, FlagCut } from "./flagcut/FlagCut";
+import { FlagThumb, THUMB2_FRAME } from "./thumbnail/FlagThumb";
 
 const FPS = 30;
 const ASPECTS = [
@@ -25,6 +27,8 @@ const SCENES = [
 /** Every scene in every aspect: e.g. "RaceSplit-16x9", "ProofStack-9x16". Layouts adapt to the frame. */
 export const RemotionRoot: React.FC = () => (
   <>
+    <Composition id="FlagThumb" component={FlagThumb} durationInFrames={THUMB2_FRAME + 1} fps={FPS} width={1920} height={1080} />
+    <Composition id="FlagCut" component={FlagCut} durationInFrames={FLAG_FRAMES} fps={FPS} width={1920} height={1080} />
     <Composition id="Hero" component={Hero} durationInFrames={1} fps={FPS} width={1920} height={1080} />
     <Composition id="Thumbnail" component={Thumbnail} durationInFrames={THUMB_FRAME + 1} fps={FPS} width={1920} height={1080} />
     <Composition id="StoryShort" component={StoryShort} durationInFrames={SHORT_FRAMES} fps={FPS} width={1920} height={1080} />

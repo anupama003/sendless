@@ -1,2 +1,5 @@
 node_modules/
 out/
+
+# Flagsmith dashboard screenshots used by the video
+public/shots/

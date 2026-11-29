@@ -4,6 +4,7 @@ A 5-minute (300 s) explainer of how Footnote, the demo shoe shop, runs SendLess 
 
 | File | What it is |
 |---|---|
+| `remotion/out/SendLess-Flagsmith-1m58.mp4` | **The Flagsmith cut, 1:58**, rendered by `FlagCut` ([remotion/src/flagcut/](remotion/src/flagcut)). Light look, fast ElevenLabs take ("Hope", played 1.1×), one scene per Flagsmith feature: multivariate split, identities and segment override, remote config, kill switch, and Experiments results using real dashboard screenshots (`remotion/public/shots/`, not committed). Thumbnail: `FlagThumb`. |
 | `remotion/out/SendLess-Footnote-2m56.mp4` | **The submission cut, 2:56**, rendered by `StoryShort`. Under the hackathon's 3-minute limit, with 11 of the 17 story scenes: problem, breakthrough, channels, the one-click offer change, the after scenes, and the call to action. |
 | `remotion/out/SendLess-Footnote-story-5min.mp4` | **The long story cut.** 5:00 at 1920×1080, with a female ElevenLabs narration and captions. Rendered by `StoryVideo`; not committed because of its size. |
 | [remotion/src/story/](remotion/src/story) | The story cut: narration (`narration.ts`), personas and devices (`look.tsx`), channel screens (`screens.tsx`), 17 scenes (`scenes.tsx`) |
