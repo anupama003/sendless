@@ -1,4 +1,4 @@
-<!doctype html>
+{% from "_icons.html" import icon, mark %}<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -6,164 +6,225 @@
 <title>SendLess console</title>
 {% include "_styles.html" %}
 <style>
-  .seg { display: inline-flex; background: var(--card); border: 1px solid var(--line); border-radius: 980px; padding: 3px; }
-  .seg a { padding: 6px 14px; border-radius: 980px; font-size: 13px; font-weight: 500; color: var(--muted); }
-  .seg a.on { background: var(--ink); color: var(--bg); } .seg a:hover { text-decoration: none; }
-  .verdict { display: grid; grid-template-columns: 1fr auto; gap: 20px; align-items: center; margin-top: 28px; }
-  .verdict h1 { font-size: clamp(26px, 4vw, 38px); }
-  .kpis { grid-template-columns: repeat(4, 1fr); margin-top: 16px; }
-  @media (max-width: 860px) { .kpis { grid-template-columns: repeat(2, 1fr); } .verdict { grid-template-columns: 1fr; } }
-  .kpi .v { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; margin-top: 4px; font-variant-numeric: tabular-nums; }
-  .two { grid-template-columns: 1.6fr 1fr; margin-top: 16px; align-items: start; }
-  @media (max-width: 860px) { .two { grid-template-columns: 1fr; } }
-  .barcell { min-width: 140px; }
-  .track { height: 8px; border-radius: 8px; background: var(--bg); overflow: hidden; margin-top: 6px; }
-  .fill { height: 100%; border-radius: 8px; background: var(--accent); }
-  .fill.holdout { background: var(--faint); } .fill.discount { background: #bf5af2; }
-  .kv { display: flex; justify-content: space-between; padding: 10px 0; border-top: 1px solid var(--line); font-size: 14px; }
-  .kv:first-of-type { border-top: 0; }
+  .topbar { height: 76px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .brand { display: inline-flex; align-items: center; gap: 10px; font: 600 18px/1 var(--display); letter-spacing: -.03em; }
+  .brand small { font: 400 13px/1 var(--text); color: var(--ink-3); letter-spacing: 0; margin-left: 2px; white-space: nowrap; }
+  .frame { display: grid; grid-template-columns: 52px 1fr; overflow: hidden; margin-bottom: 48px; }
+  .rail { border-right: 1px solid var(--hairline); display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 0;
+          position: sticky; top: 0; align-self: start; height: 100vh; max-height: 100%; }
+  .rail .me { width: 28px; height: 28px; border-radius: 50%; background: var(--control); color: var(--control-ink); display: grid; place-items: center;
+              font: 600 11px/1 var(--text); margin: 8px 0 10px; }
+  .rail a { width: 34px; height: 34px; border-radius: var(--r-control); display: grid; place-items: center; color: var(--ink-3);
+            transition: background var(--fade) var(--ease), color var(--fade); }
+  .rail a:hover, .rail a.on { background: var(--step); color: var(--ink); }
+  .rail .i { width: 17px; height: 17px; }
+  .main { min-width: 0; }
+  .head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; padding: 16px 20px 14px; border-bottom: 1px solid var(--hairline); flex-wrap: wrap; }
+  .crumb { font-size: 12px; color: var(--ink-3); display: flex; align-items: center; gap: 4px; }
+  .crumb .i { width: 12px; height: 12px; }
+  .title { display: flex; align-items: center; gap: 10px; margin-top: 4px; flex-wrap: wrap; }
+  .title h2 { font-size: 18px; }
+  .verdict { padding: 28px 20px 26px; border-bottom: 1px solid var(--hairline); display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: end; }
+  .verdict h1 { font-size: clamp(30px, 4.2vw, 44px); margin-top: 12px; }
+  .verdict p { margin: 10px 0 0; max-width: 720px; }
+  @media (max-width: 860px) { .verdict { grid-template-columns: 1fr; } }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid var(--hairline); }
+  .kpi { padding: 16px 20px; border-left: 1px solid var(--hairline); display: grid; gap: 2px; }
+  .kpi:first-child { border-left: 0; }
+  .kpi .label { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--ink-3); }
+  .kpi .label .i { width: 15px; height: 15px; }
+  .kpi .v { font: 600 20px/1.3 var(--text); letter-spacing: -.012em; margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .kpi .sub { font-size: 12px; color: var(--ink-3); }
+  @media (max-width: 860px) { .kpis { grid-template-columns: repeat(2, 1fr); } .kpi:nth-child(3) { border-left: 0; }
+                              .kpi:nth-child(n+3) { border-top: 1px solid var(--hairline); } }
+  .split { display: grid; grid-template-columns: 1.55fr 1fr; border-bottom: 1px solid var(--hairline); }
+  .split > div + div { border-left: 1px solid var(--hairline); }
+  @media (max-width: 1000px) { .split { grid-template-columns: 1fr; } .split > div + div { border-left: 0; border-top: 1px solid var(--hairline); } }
+  .bar-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; font-size: 13px; }
+  .bar-head strong { font-weight: 600; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+  .bar-head .faint { text-align: right; white-space: nowrap; }
+  .bar-head .i { width: 15px; height: 15px; }
+  .track { height: 4px; border-radius: 2px; background: var(--step); overflow: hidden; margin-top: 6px; min-width: 110px; }
+  .fill { height: 100%; border-radius: 2px; background: var(--ink); transform-origin: left; animation: grow var(--count, .9s) var(--ease) both; }
+  .fill.holdout { background: var(--track); } .fill.discount { background: var(--accent); }
+  @keyframes grow { from { transform: scaleX(0); } }
+  .kv { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 11px 14px; border-top: 1px solid var(--hairline); font-size: 13px; }
+  .kv .mono { font-size: 12px; }
+  .stack > section + section { border-top: 1px solid var(--hairline); }
+  code { font: 12px var(--mono); color: var(--ink-2); }
+  .foot-note { padding: 10px 14px; border-top: 1px solid var(--hairline); font-size: 12px; color: var(--ink-3); background: var(--row); }
+  .money { border-bottom: 1px solid var(--hairline); }
+  .money-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; padding: 18px 20px; flex-wrap: wrap; }
   .money-form { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
-  .money-form label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
-  .money-form input, .money-form select { font: inherit; font-size: 14px; padding: 8px 10px; border-radius: 10px;
-    border: 1px solid var(--line); background: var(--bg); color: var(--ink); width: 130px; }
-  .advice { margin-top: 16px; padding: 14px 16px; border-radius: 14px; background: var(--bg); font-size: 16px; font-weight: 600; }
-  code { font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--bg); padding: 2px 6px; border-radius: 6px; }
+  .money-form label { display: grid; gap: 4px; font-size: 12px; color: var(--ink-3); }
+  .money-form input, .money-form select { font: 400 13px var(--mono); padding: 8px 10px; border-radius: var(--r-control);
+    border: 1px solid var(--hairline); background: var(--canvas); color: var(--ink); width: 128px; }
+  .money-form input:focus, .money-form select:focus { outline: 2px solid var(--ink); outline-offset: 1px; }
+  .advice { margin: 0 20px 20px; padding: 14px 16px; border-radius: var(--r-control); background: var(--step); font-weight: 500;
+            display: flex; gap: 10px; align-items: flex-start; }
+  .advice .i { margin-top: 2px; color: var(--accent); }
+  .tablewrap { overflow-x: auto; }
+  @media (max-width: 720px) {
+    .frame { grid-template-columns: 1fr; } .rail { display: none; }
+    .verdict p.faint { text-align: left !important; }
+    .head, .verdict, .money-head, .kpi { padding-left: 16px; padding-right: 16px; }
+  }
 </style>
 </head>
 <body>
-<header class="bar"><div class="wrap">
-  <span class="brand">SendLess<small>experiment console</small></span>
-  <nav class="seg">{% for key, label in sources %}<a href="/console?source={{ key }}" class="{{ 'on' if key == source }}">{{ label }}</a>{% endfor %}</nav>
-</div></header>
-<main class="wrap" style="padding-bottom:48px">
+<div class="wrap">
+  <header class="topbar">
+    <span class="brand">{{ mark() }}SendLess<small>experiment console</small></span>
+    <a class="btn" href="https://app.flagsmith.com" target="_blank" rel="noopener">{{ icon("external") }}<span class="hide-sm">Open Flagsmith</span></a>
+  </header>
 
-  <section class="card verdict">
-    <div>
-      {% if verdict.decision == "SWITCH" %}<span class="badge b-good">Decision</span>
-        <h1 style="margin-top:12px">{% if verdict.arm == "holdout" %}Send nothing.{% else %}Switch to the {{ verdict.arm }}.{% endif %}</h1>
-      {% elif verdict.decision == "KEEP" %}<span class="badge b-info">Decision</span>
-        <h1 style="margin-top:12px">Keep the {{ control }}.</h1>
-      {% else %}<span class="badge b-warn">Not enough data yet</span>
-        <h1 style="margin-top:12px">Collecting data.</h1>{% endif %}
-      <p style="margin:10px 0 0;font-size:17px">{{ verdict.reason }}</p>
-      <p class="faint" style="margin:10px 0 0">Hypothesis: {{ hypothesis }}</p>
-    </div>
-    <div class="faint" style="text-align:right">Refreshes every 15 s<br>Read the decision once, after the planned traffic.</div>
-  </section>
-
-  <section class="grid kpis">
-    <div class="card kpi"><div class="muted">Abandoned carts</div><div class="v">{{ "{:,}".format(carts) }}</div>
-      <div class="faint">{% if source == "sim:retail" %}generated offline from retail.toml, not sent to Flagsmith{% else %}each one a Flagsmith identity{% endif %}</div></div>
-    <div class="card kpi"><div class="muted">Came back</div><div class="v">{{ "%.1f"|format(came_back * 100) }}%</div>
-      <div class="faint">all arms, organic returns included</div></div>
-    <div class="card kpi"><div class="muted">Earned by messaging</div><div class="v">₹{{ "%.0f"|format(incremental) }}</div>
-      <div class="faint">net ₹ per cart, {{ best_nudge.arm }} vs sending nothing</div></div>
-    <div class="card kpi"><div class="muted">Opted out</div><div class="v">{{ "%.1f"|format(opt_out * 100) }}%</div>
-      <div class="faint">of shoppers who got a message (guardrail)</div></div>
-  </section>
-
-  <section class="grid two">
-    <div class="card">
-      <h2>Arms</h2>
-      <p class="faint" style="margin:4px 0 16px">Net = paid after discount, minus messaging cost. Control: {{ control }}.</p>
-      <table>
-        <tr><th>Arm</th><th class="num">Carts</th><th class="num hide-sm">Came back</th><th class="num">Ordered</th>
-            <th class="barcell">Net ₹ / cart</th><th class="num hide-sm">Opt-out</th><th class="num">Beats {{ control }}</th></tr>
-        {% for s in arms %}
-        <tr>
-          <td><strong>{{ s.arm }}</strong>{% if s.arm == control %} <span class="faint">control</span>{% endif %}</td>
-          <td class="num">{{ s.carts }}</td>
-          <td class="num hide-sm">{{ "%.1f"|format(s.returned * 100) }}%</td>
-          <td class="num">{{ "%.1f"|format(s.ordered * 100) }}%</td>
-          <td class="barcell">₹{{ "%.0f"|format(s.net_per_cart) }}
-            <div class="track"><div class="fill {{ s.arm }}" style="width:{{ [100 * s.net_per_cart / max_net, 0]|max }}%"></div></div></td>
-          <td class="num hide-sm">{{ "%.1f"|format(s.opted_out * 100) }}%</td>
-          <td class="num">{% if s.arm in verdict.p_more_net %}{{ "%.0f"|format(verdict.p_more_net[s.arm] * 100) }}%{% else %}<span class="faint">–</span>{% endif %}</td>
-        </tr>
-        {% endfor %}
-      </table>
-      <p class="faint" style="margin:16px 0 0">
-        Discount given: ₹{{ "{:,}".format(arms[2].discount_given) }} ·
-        Messaging cost: ₹{{ "%.0f"|format(arms[1].message_cost + arms[2].message_cost) }} ·
-        Each arm needs {{ min_carts }}+ carts; a switch needs {{ "%.0f"|format(win * 100) }}% confidence.</p>
-    </div>
-
-    <div class="grid">
-      <div class="card">
-        <h2>How much traffic a real test needs</h2>
-        <p class="faint" style="margin:4px 0 12px">To confirm today's gaps with 80% power at 95% confidence.</p>
-        {% for arm, n in verdict.carts_needed.items() %}
-        <div class="kv"><span>{{ arm }} vs {{ control }}</span><strong>{% if n %}{{ "{:,}".format(n) }} carts / arm{% else %}no gap yet{% endif %}</strong></div>
-        {% endfor %}
+  <section class="panel stage frame">
+    <aside class="rail">
+      <span style="color:var(--ink)">{{ mark() }}</span>
+      <span class="me">SL</span>
+      <a href="#decision" class="on" title="Decision">{{ icon("flag") }}</a>
+      <a href="#arms" title="Arms">{{ icon("chart") }}</a>
+      {% if money %}<a href="#money" title="Money">{{ icon("rupee") }}</a>{% endif %}
+      <a href="#settings" title="Flagsmith settings">{{ icon("sliders") }}</a>
+      <a href="#recent" title="Latest carts">{{ icon("clock") }}</a>
+    </aside>
+    <div class="main">
+      <div class="head" id="decision">
+        <div>
+          <div class="crumb">Experiments {{ icon("chevron-right") }} {{ (sources|selectattr(0, "equalto", source)|map(attribute=1)|first) or "Traffic" }}</div>
+          <div class="title"><h2>Cart nudge</h2><span class="mono faint">{{ "{:,}".format(carts) }} carts</span>
+            {% if verdict.decision == "COLLECTING" %}<span class="chip neg"><span class="dot"></span>Collecting</span>
+            {% else %}<span class="chip pos"><span class="dot"></span>Decided</span>{% endif %}</div>
+        </div>
+        <nav class="seg" aria-label="Traffic">{% for key, label in sources %}<a href="/console?source={{ key }}" class="{{ 'on' if key == source }}">{{ label }}</a>{% endfor %}</nav>
       </div>
-      <div class="card">
-        <h2>Live Flagsmith settings</h2>
-        {% if config %}
-        <p class="faint" style="margin:4px 0 12px">Read from {{ config.source }} right now. Change them in the dashboard; no redeploy.</p>
-        <div class="kv"><span>Kill switch <code>nudges_enabled</code></span>
-          {% if config.nudges_enabled %}<span class="badge b-good">On</span>{% else %}<span class="badge b-bad">Off</span>{% endif %}</div>
-        <div class="kv"><span>Default channel <code>nudge_channel</code></span><strong>{{ config.default_channel }}</strong></div>
-        <div class="kv"><span>Offer <code>discount_percent</code></span><strong>{{ config.discount_percent }}%</strong></div>
-        <div class="kv"><span>WhatsApp cost <code>message_cost_whatsapp</code></span>
-          <strong>{% if config.whatsapp_cost == "not set" %}<span class="badge b-warn">flag not set · using ₹0.8631</span>{% else %}₹{{ config.whatsapp_cost }}{% endif %}</strong></div>
-        <div class="kv"><span>Experiment flag <code>cart_nudge</code></span><strong>{{ config.control_value }}</strong></div>
-        {% else %}<p class="muted">{{ config_error }}</p>{% endif %}
-        <a class="btn quiet block" style="margin-top:14px" href="https://app.flagsmith.com" target="_blank" rel="noopener">Open Flagsmith</a>
+
+      <div class="verdict">
+        <div>
+          <span class="chip">{{ icon("beaker") }} Decision</span>
+          {% if verdict.decision == "SWITCH" %}<h1>{% if verdict.arm == "holdout" %}Send nothing.{% else %}Switch to the {{ verdict.arm }}.{% endif %}</h1>
+          {% elif verdict.decision == "KEEP" %}<h1>Keep the {{ control }}.</h1>
+          {% else %}<h1>Collecting data.</h1>{% endif %}
+          <p class="muted" style="font-size:15px">{{ verdict.reason }}</p>
+          <p class="faint" style="margin-top:8px">Hypothesis: {{ hypothesis }}</p>
+        </div>
+        <p class="faint" style="max-width:240px;text-align:right;margin:0"><span class="mono">refreshes every 0:15</span><br>Read the decision once, after the planned traffic.</p>
       </div>
-    </div>
-  </section>
 
-  {% if money %}
-  <section class="card" style="margin-top:16px">
-    <div style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:flex-end">
-      <div><h2>What it's worth at your size</h2>
-        <p class="faint" style="margin:4px 0 0;max-width:560px">Profit = what the shopper paid − cost of the goods − the message.
-          A messaging dashboard credits a message with every order after it; the holdout shows how many would have happened anyway.</p></div>
-      <form method="get" class="money-form">
-        <input type="hidden" name="source" value="{{ source }}">
-        <label>Gross margin %<input type="number" name="margin" min="1" max="99" step="1" value="{{ '%.0f'|format(money.margin * 100) }}"></label>
-        <label>Abandoned carts / month<input type="number" name="monthly" min="1" step="1000" value="{{ money.monthly }}"></label>
-        <label>You send today<select name="current">{% for a in all_arms %}<option value="{{ a }}" {{ 'selected' if a == money.current }}>{{ a }}</option>{% endfor %}</select></label>
-        <button class="btn" type="submit">Update</button>
-      </form>
-    </div>
-    <div class="grid kpis">
-      <div class="card kpi"><div class="muted">Dashboard says ({{ money.current }})</div><div class="v">{{ money.dashboard }}</div>
-        <div class="faint">credited a year for every order after a message ({{ money.dashboard_click }} if only taps count)</div></div>
-      <div class="card kpi"><div class="muted">It really adds</div><div class="v">{{ money.real_revenue }}</div>
-        <div class="faint">revenue a year over sending nothing</div></div>
-      <div class="card kpi"><div class="muted">Profit it adds</div><div class="v">{{ money.real_profit }}</div>
-        <div class="faint">a year, after goods, discount, messages</div></div>
-      <div class="card kpi"><div class="muted">Discount pays above</div>
-        <div class="v">{% if money.break_even is not none %}~{{ "%.0f"|format(money.break_even.mean * 100) }}%{% else %}–{% endif %}</div>
-        <div class="faint">{% if money.break_even is not none %}gross margin (90%: {{ "%.0f"|format(money.break_even.low * 100) }}–{{ "%.0f"|format(money.break_even.high * 100) }}%), vs a plain reminder{% else %}the discount sells no extra goods{% endif %}</div></div>
-    </div>
-    <table style="margin-top:16px">
-      <tr><th>Arm</th><th class="num">Revenue</th><th class="num hide-sm">Discount</th><th class="num hide-sm">Messages</th>
-          <th class="num">Profit</th><th class="num">Profit vs nothing, a year</th></tr>
-      {% for a in money.econ.arms %}
-      <tr><td><strong>{{ a.arm }}</strong></td><td class="num">₹{{ "%.1f"|format(a.revenue) }}</td>
-          <td class="num hide-sm">₹{{ "%.1f"|format(a.discount) }}</td><td class="num hide-sm">₹{{ "%.2f"|format(a.message_cost) }}</td>
-          <td class="num">₹{{ "%.1f"|format(a.profit) }}</td><td class="num">{{ money.per_year[a.arm] }}</td></tr>
-      {% endfor %}
-    </table>
-    <p class="faint" style="margin:8px 0 0">Per abandoned cart unless marked; {{ "{:,}".format(money.yearly) }} abandoned carts a year.</p>
-    <div class="advice">{{ money.advice }}</div>
-  </section>
-  {% endif %}
+      <div class="kpis">
+        <div class="kpi"><span class="label">Abandoned carts {{ icon("bag") }}</span><span class="v">{{ "{:,}".format(carts) }}</span>
+          <span class="sub">{% if source == "sim:retail" %}generated offline from retail.toml, not sent to Flagsmith{% else %}each one a Flagsmith identity{% endif %}</span></div>
+        <div class="kpi"><span class="label">Came back {{ icon("back") }}</span><span class="v">{{ "%.1f"|format(came_back * 100) }}%</span>
+          <span class="sub">all arms, organic returns included</span></div>
+        <div class="kpi"><span class="label">Earned by messaging {{ icon("rupee") }}</span><span class="v">₹{{ "%.0f"|format(incremental) }}</span>
+          <span class="sub">net per cart, {{ best_nudge.arm }} vs sending nothing</span></div>
+        <div class="kpi"><span class="label">Opted out {{ icon("bell-off") }}</span><span class="v">{{ "%.1f"|format(opt_out * 100) }}%</span>
+          <span class="sub">of messaged shoppers · guardrail</span></div>
+      </div>
 
-  <section class="card" style="margin-top:16px">
-    <h2>Latest abandoned carts</h2>
-    <table style="margin-top:14px">
-      <tr><th>When</th><th>Arm</th><th class="hide-sm">Channel</th><th class="num">Cart</th><th>Outcome</th></tr>
-      {% for r in recent %}
-      <tr><td class="muted">{{ r.ago }}</td><td>{{ r.arm }}</td><td class="hide-sm muted">{{ r.channel }}</td>
-          <td class="num">₹{{ "{:,}".format(r.cart_value) }}</td><td><span class="badge b-{{ r.tone }}">{{ r.outcome }}</span></td></tr>
-      {% else %}
-      <tr><td colspan="5" class="muted">No abandoned carts for this traffic yet.</td></tr>
-      {% endfor %}
-    </table>
+      <div class="split">
+        <div id="arms">
+          <div class="bar-head"><strong>{{ icon("chart") }} Arms</strong><span class="faint">Net = paid after discount − messaging cost · control: {{ control }}</span></div>
+          <div class="tablewrap"><table>
+            <tr><th>Arm</th><th class="num">Carts</th><th class="num hide-sm">Came back</th><th class="num">Ordered</th>
+                <th>Net ₹ / cart</th><th class="num hide-sm">Opt-out</th><th class="num">Beats {{ control }}</th></tr>
+            {% for s in arms %}
+            <tr>
+              <td><span style="font-weight:500">{{ s.arm }}</span>{% if s.arm == control %} <span class="chip">control</span>{% endif %}</td>
+              <td class="num mono">{{ "{:,}".format(s.carts) }}</td>
+              <td class="num hide-sm mono">{{ "%.1f"|format(s.returned * 100) }}%</td>
+              <td class="num mono">{{ "%.1f"|format(s.ordered * 100) }}%</td>
+              <td><span class="mono">₹{{ "%.1f"|format(s.net_per_cart) }}</span>
+                <div class="track"><div class="fill {{ s.arm }}" style="width:{{ [100 * s.net_per_cart / max_net, 0]|max }}%"></div></div></td>
+              <td class="num hide-sm mono">{{ "%.1f"|format(s.opted_out * 100) }}%</td>
+              <td class="num">{% if s.arm in verdict.p_more_net %}{% set p = verdict.p_more_net[s.arm] %}<span class="chip {{ 'pos' if p >= win else '' }}">{{ "%.0f"|format(p * 100) }}%</span>{% else %}<span class="faint">–</span>{% endif %}</td>
+            </tr>
+            {% endfor %}
+          </table></div>
+          <div class="foot-note">Discount given <span class="mono">₹{{ "{:,}".format(arms[2].discount_given) }}</span> ·
+            messaging cost <span class="mono">₹{{ "{:,.0f}".format(arms[1].message_cost + arms[2].message_cost) }}</span> ·
+            each arm needs {{ min_carts }}+ carts; a switch needs {{ "%.0f"|format(win * 100) }}% confidence</div>
+        </div>
+        <div class="stack">
+          <section>
+            <div class="bar-head"><strong>{{ icon("users") }} Traffic a real test needs</strong><span class="faint">80% power</span></div>
+            {% for arm, n in verdict.carts_needed.items() %}
+            <div class="kv"><span>{{ arm }} vs {{ control }}</span><span class="mono">{% if n %}{{ "{:,}".format(n) }} / arm{% else %}no gap yet{% endif %}</span></div>
+            {% endfor %}
+          </section>
+          <section id="settings">
+            <div class="bar-head"><strong title="Read from Flagsmith on every refresh">{{ icon("sliders") }} Live Flagsmith settings</strong>{% if config %}<span class="chip pos"><span class="dot"></span>live</span>{% endif %}</div>
+            {% if config %}
+            <div class="kv"><span>Kill switch <code>nudges_enabled</code></span>
+              {% if config.nudges_enabled %}<span class="chip pos"><span class="dot"></span>On</span>{% else %}<span class="chip accent"><span class="dot"></span>Off</span>{% endif %}</div>
+            <div class="kv"><span>Default channel <code>nudge_channel</code></span><span class="mono">{{ config.default_channel }}</span></div>
+            <div class="kv"><span>Offer <code>discount_percent</code></span><span class="mono">{{ config.discount_percent }}%</span></div>
+            <div class="kv"><span>WhatsApp cost <code>message_cost_whatsapp</code></span>
+              {% if config.whatsapp_cost == "not set" %}<span class="chip neg">flag not set · using ₹0.8631</span>{% else %}<span class="mono">₹{{ config.whatsapp_cost }}</span>{% endif %}</div>
+            <div class="kv"><span>Experiment flag <code>cart_nudge</code></span><span class="mono">{{ config.control_value }}</span></div>
+            {% else %}<div class="kv"><span class="muted">{{ config_error }}</span></div>{% endif %}
+          </section>
+        </div>
+      </div>
+
+      {% if money %}
+      <section class="money" id="money">
+        <div class="money-head">
+          <div><h2>What it's worth at your size</h2>
+            <p class="faint" style="margin:4px 0 0;max-width:560px;font-size:13px">Profit = what the shopper paid − cost of the goods − the message.
+              A messaging dashboard credits a message with orders after it; the holdout shows how many would have happened anyway.</p></div>
+          <form method="get" class="money-form">
+            <input type="hidden" name="source" value="{{ source }}">
+            <label>Gross margin %<input type="number" name="margin" min="1" max="99" step="1" value="{{ '%.0f'|format(money.margin * 100) }}"></label>
+            <label>Abandoned carts / month<input type="number" name="monthly" min="1" step="1000" value="{{ money.monthly }}"></label>
+            <label>You send today<select name="current">{% for a in all_arms %}<option value="{{ a }}" {{ 'selected' if a == money.current }}>{{ a }}</option>{% endfor %}</select></label>
+            <button class="btn" type="submit">Update</button>
+          </form>
+        </div>
+        <div class="kpis" style="border-top:1px solid var(--hairline)">
+          <div class="kpi"><span class="label">Dashboard says · {{ money.current }} {{ icon("inbox") }}</span><span class="v">{{ money.dashboard }}</span>
+            <span class="sub">a year, every order after a message ({{ money.dashboard_click }} if only taps count)</span></div>
+          <div class="kpi"><span class="label">It really adds {{ icon("chart") }}</span><span class="v">{{ money.real_revenue }}</span>
+            <span class="sub">revenue a year over sending nothing</span></div>
+          <div class="kpi"><span class="label">Profit it adds {{ icon("rupee") }}</span><span class="v">{{ money.real_profit }}</span>
+            <span class="sub">a year, after goods, discount, messages</span></div>
+          <div class="kpi"><span class="label">Discount pays above {{ icon("zap") }}</span>
+            <span class="v">{% if money.break_even is not none %}~{{ "%.0f"|format(money.break_even.mean * 100) }}%{% else %}–{% endif %}</span>
+            <span class="sub">{% if money.break_even is not none %}gross margin (90%: {{ "%.0f"|format(money.break_even.low * 100) }}–{{ "%.0f"|format(money.break_even.high * 100) }}%), vs a plain reminder{% else %}the discount doesn't clearly sell more{% endif %}</span></div>
+        </div>
+        <div class="tablewrap"><table>
+          <tr><th>Arm</th><th class="num">Revenue</th><th class="num hide-sm">Discount</th><th class="num hide-sm">Messages</th>
+              <th class="num">Profit</th><th class="num">Profit vs nothing, a year</th></tr>
+          {% for a in money.econ.arms %}
+          <tr><td style="font-weight:500">{{ a.arm }}</td><td class="num mono">₹{{ "%.1f"|format(a.revenue) }}</td>
+              <td class="num hide-sm mono">₹{{ "%.1f"|format(a.discount) }}</td><td class="num hide-sm mono">₹{{ "%.2f"|format(a.message_cost) }}</td>
+              <td class="num mono">₹{{ "%.1f"|format(a.profit) }}</td><td class="num mono">{{ money.per_year[a.arm] }}</td></tr>
+          {% endfor %}
+        </table></div>
+        <div class="foot-note" style="margin-bottom:16px">Per abandoned cart unless marked · {{ "{:,}".format(money.yearly) }} abandoned carts a year</div>
+        <div class="advice">{{ icon("sparkle") }}<span>{{ money.advice }}</span></div>
+      </section>
+      {% endif %}
+
+      <section id="recent">
+        <div class="bar-head"><strong>{{ icon("clock") }} Latest abandoned carts</strong><span class="faint">{{ recent|length }} most recent</span></div>
+        <div class="tablewrap"><table>
+          <tr><th>When</th><th>Arm</th><th class="hide-sm">Channel</th><th class="num">Cart</th><th>Outcome</th></tr>
+          {% set tones = {"good": "pos", "bad": "accent", "info": "", "warn": ""} %}
+          {% for r in recent %}
+          <tr><td class="mono faint">{{ r.ago }}</td><td style="font-weight:500">{{ r.arm }}</td><td class="hide-sm muted">{{ r.channel }}</td>
+              <td class="num mono">₹{{ "{:,}".format(r.cart_value) }}</td><td><span class="chip {{ tones[r.tone] }}">{{ r.outcome }}</span></td></tr>
+          {% else %}
+          <tr><td colspan="5" class="muted">No abandoned carts for this traffic yet.</td></tr>
+          {% endfor %}
+        </table></div>
+      </section>
+    </div>
   </section>
-</main>
+</div>
+<script>
+  // keep the selected traffic source in view when the tabs scroll sideways on a phone
+  document.querySelector(".seg a.on")?.scrollIntoView({ inline: "center", block: "nearest" });
+</script>
 </body>
 </html>

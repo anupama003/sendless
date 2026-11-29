@@ -52,7 +52,9 @@ def _ago(seconds: float) -> str:
         return f"{int(seconds)}s ago"
     if seconds < 3600:
         return f"{int(seconds // 60)}m ago"
-    return f"{int(seconds // 3600)}h ago"
+    if seconds < 48 * 3600:
+        return f"{int(seconds // 3600)}h ago"
+    return f"{int(seconds // 86400)}d ago"
 
 
 def _activity(e: Exposure, now: float) -> ActivityRow:

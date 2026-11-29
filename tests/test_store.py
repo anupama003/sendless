@@ -20,14 +20,14 @@ def store(tmp_path) -> Store:
 
 
 def test_cart_items_accumulate_quantity(store):
-    store.add_item("s1", "tee", now=1)
-    store.add_item("s1", "tee", now=2)
-    store.add_item("s1", "bottle", now=3)
-    assert store.cart_items("s1") == (("bottle", 1), ("tee", 2))
+    store.add_item("s1", "slipon", now=1)
+    store.add_item("s1", "slipon", now=2)
+    store.add_item("s1", "court", now=3)
+    assert store.cart_items("s1") == (("court", 1), ("slipon", 2))
 
 
 def test_only_idle_carts_are_claimed_and_only_once(store):
-    store.add_item("s1", "tee", now=10)
+    store.add_item("s1", "slipon", now=10)
     assert store.claim_idle_carts(idle_before=5) == ()
     assert store.claim_idle_carts(idle_before=20) == ("s1",)
     assert store.cart_status("s1") == CART_DECIDING
@@ -35,7 +35,7 @@ def test_only_idle_carts_are_claimed_and_only_once(store):
 
 
 def test_cart_counts_as_abandoned_only_once_the_exposure_is_saved(store):
-    store.add_item("s1", "tee", now=10)
+    store.add_item("s1", "slipon", now=10)
     store.claim_idle_carts(idle_before=20)
     assert store.record_exposure(exposure()) is True
     assert store.cart_status("s1") == CART_ABANDONED
@@ -45,7 +45,7 @@ def test_cart_counts_as_abandoned_only_once_the_exposure_is_saved(store):
 def test_shopper_with_an_exposure_is_never_claimed_again(store):
     seed_exposure(store, exposure())
     store.clear_cart("s1")
-    store.add_item("s1", "tee", now=10)
+    store.add_item("s1", "slipon", now=10)
     assert store.claim_idle_carts(idle_before=100) == ()
 
 
@@ -70,7 +70,7 @@ def test_order_is_recorded_once(store):
 
 
 def test_failed_and_cleared_carts(store):
-    store.add_item("s1", "tee", now=1)
+    store.add_item("s1", "slipon", now=1)
     store.mark_cart_failed("s1")
     assert store.cart_status("s1") == CART_FAILED
     store.clear_cart("s1")
@@ -83,7 +83,7 @@ def test_unknown_shopper_is_none(store):
 
 
 def test_no_exposure_when_the_shopper_bought_during_the_decision(store):
-    store.add_item("s1", "tee", now=1)
+    store.add_item("s1", "slipon", now=1)
     store.claim_idle_carts(idle_before=5)
     store.clear_cart("s1")  # checkout happened while Flagsmith was answering
     assert store.record_exposure(exposure()) is False
@@ -91,7 +91,7 @@ def test_no_exposure_when_the_shopper_bought_during_the_decision(store):
 
 
 def test_retry_later_and_restart_release_claimed_carts(store):
-    store.add_item("s1", "tee", now=1)
+    store.add_item("s1", "slipon", now=1)
     store.claim_idle_carts(idle_before=5)
     store.retry_later("s1", now=50)
     assert store.cart_status("s1") == "open"

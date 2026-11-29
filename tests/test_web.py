@@ -10,7 +10,7 @@ from sendless.web import COOKIE, SOURCE_HEADER
 from tests.conftest import FixedFlags
 
 
-def abandon(client, products=("tee",), opt_in=True, source=None):
+def abandon(client, products=("slipon",), opt_in=True, source=None):
     headers = {SOURCE_HEADER: source} if source else {}
     client.post("/start", data={"whatsapp_opt_in": "true"} if opt_in else {}, headers=headers)
     for product in products:
@@ -46,16 +46,16 @@ def test_checkout_before_abandoning_sends_nothing(make_client):
     flags = FixedFlags("discount")
     client = make_client(flags)
     client.post("/start")
-    client.post("/cart/add", data={"product_id": "tee"})
-    assert "You paid ₹499" in client.post("/checkout").text
+    client.post("/cart/add", data={"product_id": "slipon"})
+    assert "You paid ₹1,990" in client.post("/checkout").text
     assert flags.tracked == ()
 
 
 def test_traits_reach_flagsmith_and_source_is_recorded(make_client):
     flags = FixedFlags("reminder")
     client = make_client(flags)
-    sid = abandon(client, products=("tee", "bottle"), opt_in=False, source="sim:main")
-    assert flags.last_traits == {"whatsapp_opt_in": False, "cart_value": 948, "source": "sim:main"}
+    sid = abandon(client, products=("slipon", "court"), opt_in=False, source="sim:main")
+    assert flags.last_traits == {"whatsapp_opt_in": False, "cart_value": 5480, "source": "sim:main"}
     assert client.app.state.store.get_exposure(sid).source == "sim:main"
 
 
@@ -66,22 +66,22 @@ def test_reminder_click_returns_and_orders_at_full_price(make_client):
     inbox = client.get("/messages", params={"format": "json"}).json()
     assert inbox["cart"] == "abandoned"
     assert inbox["messages"][0]["offer_percent"] is None
-    assert "₹499" in client.get("/messages/open").text
+    assert "₹1,990" in client.get("/messages/open").text
     client.get("/cart")  # a second visit is not a second return
     client.post("/checkout")
-    assert events(flags) == [(EVENT_RETURNED, None), (EVENT_ORDER, None), (EVENT_REVENUE, 499)]
+    assert events(flags) == [(EVENT_RETURNED, None), (EVENT_ORDER, None), (EVENT_REVENUE, 1990)]
 
 
 def test_discount_applies_only_through_the_message_link(make_client):
     flags = FixedFlags("discount")
     client = make_client(flags)
-    sid = abandon(client, products=("earbuds",))
+    sid = abandon(client, products=("loafer",))
     assert "−₹" not in client.get("/cart").text  # came back on their own: no offer yet
     page = client.get("/messages/open")
-    assert "−₹199" in page.text and "₹1,800" in page.text
+    assert "−₹499" in page.text and "₹4,491" in page.text
     client.post("/checkout")
-    assert events(flags)[-1] == (EVENT_REVENUE, 1800)
-    assert client.app.state.store.get_exposure(sid).discount_given == 199
+    assert events(flags)[-1] == (EVENT_REVENUE, 4491)
+    assert client.app.state.store.get_exposure(sid).discount_given == 499
 
 
 def test_holdout_gets_no_message_but_organic_return_counts(make_client):
@@ -114,9 +114,9 @@ def test_kill_switch_keeps_cart_out_of_the_experiment(make_client):
 
 def test_home_shows_cart_count_and_message_link(make_client):
     client = make_client(FixedFlags("reminder"))
-    abandon(client, products=("tee", "kurta"))
+    abandon(client, products=("slipon", "brogue"))
     page = client.get("/").text
-    assert "Bag · 2" in page and "You have a message" in page
+    assert 'id="bag-count">2</span>' in page and "You have a message" in page
 
 
 def test_healthz(make_client):
@@ -130,7 +130,7 @@ def test_a_flagsmith_failure_does_not_break_the_page(make_client):
     client = make_client(BrokenTracking("reminder"))
     abandon(client)
     page = client.get("/cart")
-    assert page.status_code == 200 and "₹499" in page.text
+    assert page.status_code == 200 and "₹1,990" in page.text
 
 
 def test_whatsapp_message_renders_as_a_chat_with_a_stop_button(make_client):
@@ -143,6 +143,6 @@ def test_whatsapp_message_renders_as_a_chat_with_a_stop_button(make_client):
 def test_message_dot_clears_once_the_link_is_opened(make_client):
     client = make_client(FixedFlags("reminder"))
     abandon(client)
-    assert 'class="dot"' in client.get("/").text
+    assert 'class="ping"' in client.get("/").text
     client.get("/messages/open")
-    assert 'class="dot"' not in client.get("/").text
+    assert 'class="ping"' not in client.get("/").text

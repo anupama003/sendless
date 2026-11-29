@@ -30,11 +30,6 @@ SOURCE_HEADER = "x-traffic-source"  # the simulator sets it; real visitors don't
 _SHOPPER_ID = re.compile(r"^s-[0-9a-f]{32}$")
 _SOURCE = re.compile(r"^[a-z0-9:_.-]{1,40}$")
 _TEMPLATES = Jinja2Templates(directory=Path(__file__).parent / "templates")
-TILES = (  # product tile backgrounds, cycled across the catalogue
-    "linear-gradient(135deg,#ff9a62,#e5487a)", "linear-gradient(135deg,#5ee7df,#4a7bd0)",
-    "linear-gradient(135deg,#a18cd1,#6a5ae0)", "linear-gradient(135deg,#f6d365,#e0883b)",
-    "linear-gradient(135deg,#84e0a6,#2f9e6e)", "linear-gradient(135deg,#9aa5b8,#4a5568)",
-)
 
 
 def traffic_source(header: str | None) -> str:
@@ -96,7 +91,7 @@ def create_app(settings: Settings, flags: Flags | None = None, run_worker: bool 
     @app.get("/", response_class=HTMLResponse)
     def home(request: Request) -> Response:
         shopper = shopper_of(request)
-        return page(request, "home.html", shopper, {"products": tuple(PRODUCTS.values()), "tiles": TILES})
+        return page(request, "home.html", shopper, {"products": tuple(PRODUCTS.values())})
 
     @app.post("/start")
     def start(request: Request, whatsapp_opt_in: Annotated[bool, Form()] = False) -> Response:
@@ -165,7 +160,8 @@ def create_app(settings: Settings, flags: Flags | None = None, run_worker: bool 
         }]
         if format == "json":
             return JSONResponse({"cart": store.cart_status(shopper.id), "messages": inbox})
-        return page(request, "messages.html", shopper, {"inbox": inbox})
+        bag = cart_lines(store.cart_items(shopper.id))  # shown in the message, the way real recovery messages do
+        return page(request, "messages.html", shopper, {"inbox": inbox, "bag": bag})
 
     @app.get("/messages/open")
     def open_message(request: Request) -> Response:

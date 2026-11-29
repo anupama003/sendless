@@ -6,7 +6,7 @@ This is the whole project explained without jargon: the problem, the fix, the te
 
 ## 1. The problem: the shop that keeps sending "you forgot something"
 
-Picture a small online shop called **Kosha**. It sells kurtas, sneakers, earbuds and the like.
+Picture a small online shoe shop called **Footnote**. It sells sneakers, loafers, brogues and Chelsea boots.
 
 Out of every 10 people who put something in their bag, about **7 leave without paying**. That's normal everywhere; Baymard measured the average at 70%.
 
@@ -62,7 +62,7 @@ Meet **Priya**. Here's what she does, and what happens behind the curtain at eac
 | What Priya does | What happens behind the scenes |
 |---|---|
 | Opens the shop and ticks "send me updates on WhatsApp" | The shop gives her a name tag (a cookie) and writes her down in its notebook. |
-| Puts a kurta and earbuds in her bag | The notebook records the bag and the time of the last change. |
+| Puts a pair of loafers and a court sneaker in her bag | The notebook records the bag and the time of the last change. |
 | Closes the tab and goes away | Nothing happens yet. |
 | *(60 seconds later)* | The **night watchman** walks the aisles every second. He spots Priya's untouched bag and asks the **referee (Flagsmith)**: "Which group is Priya in?" |
 | | Flagsmith tosses the coin, for example "discount". It also reads the **light switches on the wall**: is messaging switched on, how big is the discount, WhatsApp or email, and what a WhatsApp costs. |
@@ -78,7 +78,7 @@ A shopper in the **holdout** group gets no message at all, which costs ₹0. If 
 
 | In the story | What it really is | Where it lives |
 |---|---|---|
-| **Kosha, the shop** | A small website (Python, FastAPI) | [web.py](../src/sendless/web.py), pages in [templates/](../src/sendless/templates) |
+| **Footnote, the shop** | A small website (Python, FastAPI) | [web.py](../src/sendless/web.py), pages in [templates/](../src/sendless/templates) |
 | **The notebook** | A database file on the laptop (SQLite) | `real.db` (the store on the public link), `sim.db` (the fast practice store) |
 | **The night watchman** | A background loop that finds bags left alone too long | [nudges.py](../src/sendless/nudges.py) |
 | **The referee and scoreboard** | **Flagsmith**: it tosses the coin, keeps score and works out the odds | flagsmith.com; the code that talks to it is [flags.py](../src/sendless/flags.py) |
@@ -99,7 +99,7 @@ flowchart LR
     end
     D["Front door<br/>Cloudflare tunnel"]
     subgraph Laptop["The back room (your laptop)"]
-        S["Kosha shop<br/>port 8000"]
+        S["Footnote shop<br/>port 8000"]
         N[("Notebook<br/>real.db")]
         W["Night watchman"]
         M["Owner's window<br/>/console"]
@@ -197,7 +197,7 @@ All of this is written down in [crowd.toml](../src/sendless/sim/crowd.toml), mar
 
 ## 10. From one small shop to a big retailer
 
-Kosha is a corner shop. Picture a big chain instead: a department store with 100,000 abandoned bags a month, selling everything from phone chargers to perfume.
+Footnote is a corner shop. Picture a big chain instead: a department store with 100,000 abandoned bags a month, selling everything from phone chargers to perfume.
 
 We can't borrow a real chain's customers, so we built a **pretend city of 200,000 shoppers**. We set its dials with numbers other people measured on real shops:
 - how many people leave a bag on a phone versus a laptop (Dynamic Yield);

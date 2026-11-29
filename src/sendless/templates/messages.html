@@ -1,57 +1,122 @@
 {% extends "base.html" %}
-{% block title %}Messages · Kosha{% endblock %}
+{% from "_icons.html" import icon, mark %}
+{% block title %}Messages · Footnote{% endblock %}
+{% block lead %}<a class="back" href="/">{{ icon("back") }}<span>Shop</span></a>{% endblock %}
+{% block shoplink %}{% endblock %}
 {% block head %}
 <style>
-  .stage { display: grid; place-items: center; padding: 40px 0; gap: 18px; }
-  .phone { width: min(380px, 100%); border-radius: 44px; padding: 12px; background: #111; box-shadow: 0 30px 60px rgba(0,0,0,.18); }
-  .screen { border-radius: 34px; overflow: hidden; background: var(--wa-bg); min-height: 560px; display: flex; flex-direction: column; }
-  .wa-head { background: var(--wa-head); color: #fff; padding: 18px 18px 14px; display: flex; gap: 12px; align-items: center; }
-  .avatar { width: 38px; height: 38px; border-radius: 50%; background: linear-gradient(135deg,#ff9a62,#e5487a); display: grid; place-items: center; font-weight: 700; }
-  .wa-body { padding: 18px 14px; flex: 1; display: flex; flex-direction: column; gap: 10px; }
-  .stamp { align-self: center; font-size: 12px; background: rgba(255,255,255,.75); color: #54656f; padding: 4px 10px; border-radius: 8px; }
-  @media (prefers-color-scheme: dark) { .stamp { background: #182229; color: #8696a0; } }
-  .bubble { background: var(--wa-bubble); border-radius: 0 12px 12px 12px; padding: 10px 12px 8px; max-width: 88%; box-shadow: 0 1px .5px rgba(0,0,0,.13); }
-  .bubble .cta { display: block; text-align: center; border-top: 1px solid var(--line); margin-top: 10px; padding-top: 9px; color: var(--wa-accent); font-weight: 600; }
-  .quick { align-self: flex-start; max-width: 88%; }
-  .quick button { width: 100%; background: var(--wa-bubble); color: var(--wa-accent); border: 0; border-radius: 10px; padding: 9px; font: inherit; font-weight: 600; cursor: pointer; box-shadow: 0 1px .5px rgba(0,0,0,.13); }
-  .mail { background: var(--card); flex: 1; }
-  .mail-head { padding: 22px 20px 14px; border-bottom: 1px solid var(--line); }
-  .mail-body { padding: 18px 20px; display: grid; gap: 14px; }
-  .empty { padding: 60px 28px; text-align: center; color: var(--muted); background: var(--card); flex: 1; }
+  .chat { max-width: 520px; margin: 32px auto 0; overflow: hidden; display: flex; flex-direction: column; min-height: 620px; }
+  .chat-head { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--hairline); }
+  .avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--step); display: grid; place-items: center; flex: none; color: var(--ink); }
+  .avatar .mark { width: 22px; }
+  .who { flex: 1; min-width: 0; }
+  .who strong { font-weight: 600; display: flex; align-items: center; gap: 6px; }
+  .verified { width: 14px; height: 14px; border-radius: 50%; background: var(--pos); color: var(--ground); display: inline-grid; place-items: center; }
+  .verified .i { width: 10px; height: 10px; stroke-width: 3; }
+  .thread { flex: 1; padding: 20px 16px; display: flex; flex-direction: column; gap: 10px;
+            background: radial-gradient(120% 60% at 50% 0%, color-mix(in srgb, var(--ink) 3%, transparent), transparent 70%); }
+  .day { align-self: center; font: 400 11px/1 var(--mono); color: var(--ink-3); padding: 6px 10px; border-radius: var(--r-pill); background: var(--step); }
+  .typing { align-self: flex-start; display: flex; gap: 4px; padding: 14px 16px; border-radius: 4px 16px 16px 16px; background: var(--step);
+            max-height: 40px; overflow: hidden; animation: typing-out .3s var(--ease) 1.05s forwards; }
+  .typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--ink-3); animation: blink 1s var(--ease) infinite; }
+  .typing i:nth-child(2) { animation-delay: .15s; } .typing i:nth-child(3) { animation-delay: .3s; }
+  @keyframes blink { 0%, 80%, 100% { opacity: .3; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
+  @keyframes typing-out { to { opacity: 0; max-height: 0; padding-top: 0; padding-bottom: 0; margin-bottom: -10px; } }
+  .bubble { align-self: flex-start; max-width: 86%; background: var(--step); border-radius: 4px 16px 16px 16px; overflow: hidden;
+            transform-origin: top left; opacity: 0; transform: scale(.94) translateY(6px);
+            animation: pop var(--settle) var(--ease) 1.25s forwards; }
+  @keyframes pop { to { opacity: 1; transform: none; } }
+  .bubble p { margin: 0; padding: 12px 14px 4px; font-size: 15px; line-height: 1.5; }
+  .bubble .when { display: flex; justify-content: flex-end; align-items: center; gap: 4px; padding: 0 12px 8px; font: 400 11px/1 var(--mono); color: var(--ink-3); }
+  .bubble .when .i { width: 14px; height: 14px; color: var(--pos); }
+  .bagcard { display: flex; gap: 10px; align-items: center; margin: 8px 10px 4px; padding: 8px; border-radius: 10px; background: var(--canvas); }
+  .bagcard img { width: 48px; height: 56px; border-radius: 6px; object-fit: cover; }
+  .bagcard .mono { font-size: 12px; color: var(--ink-2); }
+  .cta { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px; border-top: 1px solid var(--hairline);
+         font-weight: 500; color: var(--ink); transition: background var(--fade) var(--ease); }
+  .cta:hover { background: var(--canvas); }
+  .cta .i { transition: transform var(--fade) var(--ease); } .cta:hover .i { transform: translateX(3px); }
+  .offer-tag { display: inline-flex; margin: 10px 14px 0; }
+  .replies { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 16px 16px; opacity: 0; animation: pop var(--settle) var(--ease) 1.6s forwards; }
+  .reply { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: var(--r-pill); border: 1px solid var(--hairline);
+           background: transparent; color: var(--ink-2); font: 500 13px/1 var(--text); cursor: pointer;
+           transition: background var(--fade) var(--ease), color var(--fade), transform var(--press) var(--ease); }
+  .reply:hover { background: var(--step); color: var(--ink); } .reply:active { transform: scale(.96); }
+  .composer { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-top: 1px solid var(--hairline); color: var(--ink-3); font-size: 13px; }
+  .composer .field { flex: 1; padding: 10px 14px; border-radius: var(--r-pill); background: var(--step); }
+  .system { align-self: center; font-size: 12px; color: var(--ink-3); display: inline-flex; gap: 6px; align-items: center;
+            opacity: 0; animation: pop var(--settle) var(--ease) 1.4s forwards; }
+  .mail-meta { padding: 18px 20px; border-bottom: 1px solid var(--hairline); display: grid; gap: 6px; }
+  .mail-body { padding: 20px; display: grid; gap: 16px; animation: rise var(--arrive) var(--ease) both; }
+  .mail-body .bagcard { margin: 0; background: var(--step); }
+  .linkish { background: none; border: 0; padding: 0; color: var(--ink-3); font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; }
+  .empty { flex: 1; display: grid; place-items: center; text-align: center; padding: 48px 28px; }
+  .empty .avatar { width: 56px; height: 56px; margin: 0 auto 14px; }
 </style>
 {% endblock %}
 {% block body %}
-<div class="stage">
-  <div class="phone"><div class="screen">
-  {% if not inbox %}
-    <div class="empty">
-      <h2 style="color:var(--ink)">No messages</h2>
-      <p>Leave something in your bag and come back in a minute or two.<br>You might get a reminder, an offer, or nothing at all.</p>
-      <a class="btn" href="/">Back to the shop</a>
+<div class="wrap">
+{% if not inbox %}
+  <section class="panel stage chat rise">
+    <div class="chat-head"><div class="avatar">{{ mark() }}</div><div class="who"><strong>Footnote</strong><span class="faint">Messages</span></div></div>
+    <div class="empty"><div>
+      <div class="avatar">{{ icon("inbox") }}</div>
+      <h2>No messages</h2>
+      <p class="muted" style="max-width:320px;margin:8px auto 20px">Leave a pair in your bag and come back in a minute or two.
+        You might get a reminder, an offer, or nothing at all.</p>
+      <a class="btn" href="/">{{ icon("back") }} Back to the shop</a>
+    </div></div>
+  </section>
+{% else %}{% set m = inbox[0] %}{% set first = bag[0] if bag else none %}
+  {% if m.channel == "whatsapp" %}
+  <section class="panel stage chat rise" aria-label="WhatsApp conversation with Footnote">
+    <div class="chat-head">
+      <a class="iconbtn" href="/" aria-label="Back to the shop" style="border:0">{{ icon("chevron-left") }}</a>
+      <div class="avatar">{{ mark() }}</div>
+      <div class="who"><strong>Footnote <span class="verified">{{ icon("check") }}</span></strong><span class="faint">Business account · WhatsApp</span></div>
+      <span class="chip hide-sm">{{ icon("phone") }} Demo</span>
     </div>
-  {% else %}{% set m = inbox[0] %}
-    {% if m.channel == "whatsapp" %}
-    <div class="wa-head"><div class="avatar">K</div><div><strong>Kosha</strong><div style="font-size:12px;opacity:.8">Business account</div></div></div>
-    <div class="wa-body">
-      <span class="stamp">Today</span>
-      <div class="bubble">{{ m.text }}<a class="cta" href="/messages/open">Open my bag</a></div>
-      {% if m.opted_out %}<span class="stamp">You won't get messages like this again</span>
-      {% else %}<form class="quick" method="post" action="/messages/stop"><button type="submit">Stop promotions</button></form>{% endif %}
-    </div>
-    {% else %}
-    <div class="mail">
-      <div class="mail-head"><div class="faint">From: Kosha &lt;hello@kosha.example&gt;</div>
-        <h3 style="margin-top:6px">{% if m.offer_percent %}{{ m.offer_percent }}% off your bag, today only{% else %}You left something behind{% endif %}</h3></div>
-      <div class="mail-body">
-        <p style="margin:0">{{ m.text }}</p>
-        <a class="btn" href="/messages/open">Open my bag</a>
-        {% if m.opted_out %}<p class="faint">You've unsubscribed from these emails.</p>
-        {% else %}<form method="post" action="/messages/stop"><button class="btn ghost" type="submit">Unsubscribe</button></form>{% endif %}
+    <div class="thread">
+      <span class="day">Today</span>
+      <div class="typing" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="bubble">
+        {% if m.offer_percent %}<span class="chip pos offer-tag">{{ m.offer_percent }}% off today</span>{% endif %}
+        <p>{{ m.text }}</p>
+        {% if first %}<div class="bagcard"><img src="{{ first.product.image(120) }}" alt=""><div><div style="font-weight:500">{{ first.product.name }}{% if bag|length > 1 %} <span class="faint">+{{ bag|length - 1 }} more</span>{% endif %}</div><div class="mono">₹{{ "{:,}".format(bag|sum(attribute="subtotal")) }}{% if bag|length > 1 %} · bag total{% endif %}</div></div></div>{% endif %}
+        <div class="when">now {{ icon("check-check") }}</div>
+        <a class="cta" href="/messages/open">Open my bag {{ icon("arrow-right") }}</a>
       </div>
+      {% if m.opted_out %}<span class="system">{{ icon("bell-off") }} You won't get messages like this again</span>{% endif %}
+    </div>
+    {% if not m.opted_out %}
+    <div class="replies">
+      <a class="reply" href="/messages/open">{{ icon("bag") }} Show me my bag</a>
+      <form method="post" action="/messages/stop"><button class="reply" type="submit">{{ icon("bell-off") }} Stop promotions</button></form>
     </div>
     {% endif %}
+    <div class="composer"><span class="field">This business sends automated messages</span>{{ icon("send") }}</div>
+  </section>
+  {% else %}
+  <section class="panel stage chat rise" aria-label="Email from Footnote">
+    <div class="chat-head">
+      <a class="iconbtn" href="/" aria-label="Back to the shop" style="border:0">{{ icon("chevron-left") }}</a>
+      <span class="avatar">{{ icon("mail") }}</span>
+      <div class="who"><strong>Inbox</strong><span class="faint">1 new email</span></div>
+    </div>
+    <div class="mail-meta">
+      <div style="display:flex;justify-content:space-between;gap:12px"><span class="muted" style="font-size:13px">Footnote &lt;hello@footnote.example&gt;</span><span class="faint mono">now</span></div>
+      <h2>{% if m.offer_percent %}{{ m.offer_percent }}% off your bag, today only{% else %}You left something behind{% endif %}</h2>
+    </div>
+    <div class="mail-body">
+      <p style="margin:0">{{ m.text }}</p>
+      {% if first %}<div class="bagcard"><img src="{{ first.product.image(120) }}" alt=""><div><div style="font-weight:500">{{ first.product.name }}{% if bag|length > 1 %} <span class="faint">+{{ bag|length - 1 }} more</span>{% endif %}</div><div class="mono">₹{{ "{:,}".format(bag|sum(attribute="subtotal")) }}{% if bag|length > 1 %} · bag total{% endif %}</div></div></div>{% endif %}
+      <a class="btn big" href="/messages/open">Open my bag {{ icon("arrow-right") }}</a>
+      {% if m.opted_out %}<p class="faint" style="margin:0">You've unsubscribed from these emails.</p>
+      {% else %}<form method="post" action="/messages/stop"><button class="linkish" type="submit">Unsubscribe</button></form>{% endif %}
+    </div>
+  </section>
   {% endif %}
-  </div></div>
-  <p class="faint">This inbox stands in for WhatsApp or email{% if inbox %}, chosen by your consent: <strong>{{ inbox[0].channel }}</strong>{% endif %}.</p>
+{% endif %}
+  <p class="faint" style="text-align:center;margin-top:16px">This inbox stands in for WhatsApp or email{% if inbox %}, chosen by your consent: <span class="mono">{{ inbox[0].channel }}</span>{% endif %}.</p>
 </div>
 {% endblock %}

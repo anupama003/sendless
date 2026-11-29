@@ -14,7 +14,7 @@ WHATSAPP_DISCOUNT = Message("whatsapp", 10)
 
 def persona(**changes) -> Persona:
     base = {"whatsapp_opt_in": True, "price_sensitive": False, "checkout_now": False, "organic_return": False,
-                "products": ("tee",), "u_read": 0.0, "u_click": 0.0, "u_annoy": 0.99, "u_buy": 0.0}
+                "products": ("slipon",), "u_read": 0.0, "u_click": 0.0, "u_annoy": 0.99, "u_buy": 0.0}
     return Persona(**{**base, **changes})
 
 

@@ -1,10 +1,25 @@
 {% extends "base.html" %}
-{% block title %}Order placed · Kosha{% endblock %}
+{% from "_icons.html" import icon %}
+{% block title %}Order placed · Footnote{% endblock %}
+{% block lead %}<a class="back" href="/">{{ icon("back") }}<span>Shop</span></a>{% endblock %}
+{% block shoplink %}{% endblock %}
+{% block head %}
+<style>
+  .done { padding: 96px 0 24px; display: grid; justify-items: center; text-align: center; gap: 16px; }
+  .tick { width: 72px; height: 72px; }
+  .tick circle { stroke: var(--pos); stroke-dasharray: 202; stroke-dashoffset: 202; animation: draw .7s var(--ease) .1s forwards; }
+  .tick path { stroke: var(--pos); stroke-dasharray: 40; stroke-dashoffset: 40; animation: draw .45s var(--ease) .6s forwards; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+</style>
+{% endblock %}
 {% block body %}
-<section class="section" style="display:grid;place-items:center;text-align:center;gap:14px;padding:80px 0">
-  <div style="width:64px;height:64px;border-radius:50%;background:var(--good-bg);color:var(--good);display:grid;place-items:center;font-size:32px">✓</div>
-  <h1>Order placed.</h1>
-  <p class="muted" style="font-size:19px">You paid ₹{{ "{:,}".format(paid) }}{% if discount %}, with ₹{{ "{:,}".format(discount) }} off{% endif %}. Demo only, nothing was charged.</p>
-  <a class="btn quiet" href="/">Back to the shop</a>
+<div class="wrap">
+<section class="done">
+  <svg class="tick" viewBox="0 0 72 72" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <circle cx="36" cy="36" r="32"/><path d="M24 37l8 8 16-17"/></svg>
+  <h1 class="rise" style="--d:300ms">Order placed.</h1>
+  <p class="lede rise" style="--d:380ms;margin:0">You paid ₹{{ "{:,}".format(paid) }}{% if discount %}, with ₹{{ "{:,}".format(discount) }} off{% endif %}. Demo only, nothing was charged.</p>
+  <a class="btn ghost rise" style="--d:460ms;margin-top:8px" href="/">{{ icon("back") }} Back to the shop</a>
 </section>
+</div>
 {% endblock %}

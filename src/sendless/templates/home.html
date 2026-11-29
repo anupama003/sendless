@@ -1,62 +1,103 @@
 {% extends "base.html" %}
+{% from "_icons.html" import icon %}
 {% block head %}
 <style>
-  .hero { padding: 56px 0 24px; display: grid; gap: 28px; grid-template-columns: 1.2fr 1fr; align-items: center; }
-  @media (max-width: 800px) { .hero { grid-template-columns: 1fr; padding-top: 32px; } }
-  .steps { display: grid; gap: 12px; margin: 20px 0 0; padding: 0; list-style: none; }
-  .steps li { display: flex; gap: 12px; align-items: flex-start; }
-  .steps b { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--info-bg); color: var(--accent);
-             display: grid; place-items: center; font-size: 13px; }
-  .products { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); padding: 16px 0 8px; }
-  .product { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
-  .tile { aspect-ratio: 4 / 3; display: grid; place-items: center; font-size: 34px; font-weight: 700; color: rgba(255,255,255,.95);
-          letter-spacing: -0.04em; }
-  .product .info { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
-  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-  .price { font-weight: 600; }
+  .hero { padding: 56px 0 40px; display: grid; gap: 48px; grid-template-columns: 1.25fr 1fr; align-items: end; }
+  @media (max-width: 900px) { .hero { grid-template-columns: 1fr; gap: 32px; padding-top: 32px; } }
+  .eyebrow { display: inline-flex; align-items: center; gap: 8px; padding: 5px 10px 5px 6px; border-radius: var(--r-pill);
+             border: 1px solid var(--hairline); font: 500 13px/1 var(--text); color: var(--ink-2); }
+  .eyebrow .mono { padding: 3px 6px; border-radius: var(--r-pill); background: var(--step); color: var(--ink); font-size: 12px; }
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; margin: 36px 0 0; padding: 0; list-style: none;
+           border-top: 1px solid var(--hairline); }
+  .steps li { padding: 14px 16px 0 0; font-size: 14px; color: var(--ink-2); }
+  .steps .mono { display: block; color: var(--accent); font-size: 12px; margin-bottom: 6px; }
+  @media (max-width: 600px) { .steps { grid-template-columns: 1fr; } .steps li { padding-top: 12px; } }
+  .start { padding: 24px; display: grid; gap: 16px; }
+  .switch { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px; border-radius: var(--r-control);
+            background: var(--step); cursor: pointer; }
+  .switch input { position: absolute; opacity: 0; pointer-events: none; }
+  .knob { flex: none; width: 40px; height: 24px; border-radius: var(--r-pill); background: var(--track); position: relative;
+          transition: background var(--fade) var(--ease); }
+  .knob::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--ink);
+                 transition: transform var(--settle) var(--ease); }
+  .switch input:checked + .knob { background: var(--pos); }
+  .switch input:checked + .knob::after { transform: translateX(16px); background: var(--ground); }
+  .switch input:focus-visible + .knob { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .strip { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; padding-bottom: 8px; }
+  .strip img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: var(--r-surface); background: var(--step); display: block; }
+  @media (max-width: 900px) { .strip { grid-template-columns: repeat(3, 1fr); } }
+  .shelf-head { display: flex; align-items: end; justify-content: space-between; gap: 16px; padding: 48px 0 24px; flex-wrap: wrap; }
+  .products { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px 20px; }
+  @media (max-width: 900px) { .products { grid-template-columns: repeat(2, 1fr); gap: 24px 14px; } }
+  .product .photo { position: relative; overflow: hidden; border-radius: var(--r-surface); background: var(--step); aspect-ratio: 4 / 5; }
+  .product img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform var(--photo) var(--ease), filter var(--photo); }
+  .product:hover img { transform: scale(1.04); }
+  .product .meta { display: flex; justify-content: space-between; align-items: start; gap: 12px; padding: 14px 2px 0; }
+  .product .price { font: 400 14px/1.4 var(--mono); color: var(--ink); }
+  @media (max-width: 600px) { .product .meta { flex-direction: column; gap: 2px; } .add button { width: 40px; height: 40px; } }
+  .add { position: absolute; right: 12px; bottom: 12px; }
+  .add button { width: 44px; height: 44px; border-radius: 50%; border: 0; cursor: pointer; display: grid; place-items: center;
+                background: var(--canvas); color: var(--ink); box-shadow: var(--shadow-overlay); position: relative;
+                transition: transform var(--press) var(--ease), background var(--fade) var(--ease), width var(--settle) var(--ease); }
+  .add button:hover { transform: scale(1.06); } .add button:active { transform: scale(.94); }
+  .add button .i { position: absolute; transition: opacity var(--fade), transform var(--settle) var(--ease); }
+  .add button .yes { opacity: 0; transform: scale(.4) rotate(-30deg); }
+  .add button.added { background: var(--pos); color: var(--ground); }
+  .add button.added .plus { opacity: 0; transform: scale(.4) rotate(90deg); }
+  .add button.added .yes { opacity: 1; transform: none; }
 </style>
 {% endblock %}
 {% block body %}
+<div class="wrap">
 {% if not shopper %}
 <section class="hero">
   <div>
-    <span class="badge b-info">Live experiment</span>
-    <h1 style="margin-top:14px">Leave something in your bag.<br>See what happens.</h1>
-    <p class="muted" style="font-size:19px;max-width:520px">Kosha is a demo shop. When a bag sits idle, Flagsmith decides what you get:
-      a reminder, a reminder with a discount, or nothing at all. That's the experiment.</p>
-    <ol class="steps muted">
-      <li><b>1</b><span>Add anything to your bag. It's free, nothing is charged.</span></li>
-      <li><b>2</b><span>Walk away for a minute or two.</span></li>
-      <li><b>3</b><span>Check <strong>Messages</strong>, then come back (or don't), exactly as you would in real life.</span></li>
+    <span class="eyebrow rise"><span class="mono">Live</span>An abandoned-bag experiment, run on Flagsmith</span>
+    <h1 class="rise" style="--d:80ms;margin-top:20px">Shoes for the long<br>way round.</h1>
+    <p class="lede rise" style="--d:160ms">Footnote is a demo shoe shop. Leave a pair in your bag and walk away. Flagsmith decides what
+      happens next: a reminder, a reminder with an offer, or nothing at all.</p>
+    <ol class="steps rise" style="--d:240ms">
+      <li><span class="mono">01</span>Add a pair to your bag. Nothing is charged.</li>
+      <li><span class="mono">02</span>Walk away for a minute or two.</li>
+      <li><span class="mono">03</span>Open your messages, then come back, or don't.</li>
     </ol>
   </div>
-  <form class="card grid" method="post" action="/start">
+  <form class="panel start rise" style="--d:320ms" method="post" action="/start">
     <h2>Start shopping</h2>
-    <label class="toggle"><input type="checkbox" name="whatsapp_opt_in" value="true">
-      <span><strong>Send me updates on WhatsApp</strong><br><span class="faint">Leave it off and any message comes by email instead.</span></span></label>
-    <button class="btn block" type="submit">Enter the shop</button>
-    <p class="faint" style="margin:0">Messages appear in this site's Messages page. Nothing is sent to your phone.</p>
+    <label class="switch">
+      <span><strong style="font-weight:500">Send me updates on WhatsApp</strong><br><span class="faint">Leave it off and any message comes by email.</span></span>
+      <input type="checkbox" name="whatsapp_opt_in" value="true"><span class="knob" aria-hidden="true"></span>
+    </label>
+    <button class="btn big block" type="submit">Enter the shop {{ icon("arrow-right") }}</button>
+    <p class="faint" style="margin:0;display:flex;gap:8px;align-items:center">{{ icon("shield") }} Messages land in this site's inbox, never on your phone.</p>
   </form>
 </section>
+<div class="strip">
+  {% for p in products %}<img class="rise" style="--d:{{ 380 + loop.index0 * 60 }}ms" src="{{ p.image(400) }}" srcset="{{ p.image(400) }} 1x, {{ p.image(800) }} 2x" alt="{{ p.name }}" loading="lazy" decoding="async">{% endfor %}
+</div>
 {% else %}
-<section class="section" style="padding-bottom:8px">
-  <h1>New this week.</h1>
-  <p class="muted" style="font-size:19px">Everyday things, priced in rupees.{% if has_message %} <a href="/messages">You have a message →</a>{% endif %}</p>
+<section class="shelf-head">
+  <div>
+    <span class="faint mono rise">{{ products|length }} pairs · free delivery</span>
+    <h1 class="rise" style="--d:60ms;margin-top:10px">Everyday pairs.</h1>
+  </div>
+  {% if has_message %}<a class="btn ghost rise" style="--d:120ms" href="/messages">{{ icon("chat") }} You have a message {{ icon("chevron-right") }}</a>{% endif %}
 </section>
-<div class="grid products">
+<div class="products">
 {% for p in products %}
-  <article class="card product">
-    <div class="tile" style="background:{{ tiles[loop.index0 % tiles|length] }}">{{ p.name.split()[-1]|capitalize }}</div>
-    <div class="info">
-      <h3>{{ p.name }}</h3>
-      <div class="row">
-        <span class="price">₹{{ "{:,}".format(p.price) }}</span>
-        <form method="post" action="/cart/add"><input type="hidden" name="product_id" value="{{ p.id }}">
-          <button class="btn" type="submit">Add to bag</button></form>
-      </div>
+  <article class="product rise" style="--d:{{ 100 + loop.index0 * 70 }}ms">
+    <div class="photo">
+      <img src="{{ p.image(600) }}" srcset="{{ p.image(600) }} 1x, {{ p.image(1000) }} 2x" alt="{{ p.name }}, {{ p.material|lower }}" loading="lazy" decoding="async">
+      <form class="add" method="post" action="/cart/add" data-add="{{ p.name }}"><input type="hidden" name="product_id" value="{{ p.id }}">
+        <button type="submit" aria-label="Add {{ p.name }} to bag">{{ icon("plus", "plus") }}{{ icon("check", "yes") }}</button></form>
+    </div>
+    <div class="meta">
+      <div><h3>{{ p.name }}</h3><div class="faint" style="font-size:13px">{{ p.material }}</div></div>
+      <span class="price">₹{{ "{:,}".format(p.price) }}</span>
     </div>
   </article>
 {% endfor %}
 </div>
 {% endif %}
+</div>
 {% endblock %}

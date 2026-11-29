@@ -1,43 +1,63 @@
 {% extends "base.html" %}
-{% block title %}Your bag · Kosha{% endblock %}
+{% from "_icons.html" import icon %}
+{% block title %}Your bag · Footnote{% endblock %}
+{% block lead %}<a class="back" href="/">{{ icon("back") }}<span>Shop</span></a>{% endblock %}
+{% block shoplink %}{% endblock %}
 {% block head %}
 <style>
-  .layout { display: grid; grid-template-columns: 1.4fr 1fr; gap: 24px; align-items: start; padding: 40px 0; }
-  @media (max-width: 800px) { .layout { grid-template-columns: 1fr; } }
-  .line { display: flex; justify-content: space-between; gap: 12px; padding: 14px 0; border-top: 1px solid var(--line); }
-  .line:first-child { border-top: 0; }
-  .sum { display: flex; justify-content: space-between; padding: 6px 0; }
-  .total { font-size: 22px; font-weight: 700; border-top: 1px solid var(--line); margin-top: 8px; padding-top: 14px; }
+  .layout { display: grid; grid-template-columns: 1.5fr 1fr; gap: 40px; align-items: start; padding: 40px 0 0; }
+  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; gap: 24px; } }
+  .lines { margin-top: 28px; border-top: 1px solid var(--hairline); }
+  .line { display: grid; grid-template-columns: 88px 1fr auto; gap: 16px; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--hairline); }
+  .line img { width: 88px; height: 110px; object-fit: cover; border-radius: var(--r-control); background: var(--step); display: block; }
+  .line .price { font: 400 14px/1.4 var(--mono); }
+  .summary { padding: 24px; position: sticky; top: 96px; }
+  .sum { display: flex; justify-content: space-between; padding: 7px 0; font-size: 14px; color: var(--ink-2); }
+  .sum .mono { color: var(--ink); }
+  .total { border-top: 1px solid var(--hairline); margin-top: 10px; padding-top: 16px; color: var(--ink); font-size: 15px; }
+  .total .mono { font-size: 22px; }
+  .offer { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-radius: var(--r-control); background: var(--pos-tint);
+           color: var(--pos); font-size: 14px; margin-bottom: 14px; animation: rise var(--arrive) var(--ease) both; }
+  .empty { padding: 72px 0; display: grid; justify-items: start; gap: 16px; }
 </style>
 {% endblock %}
 {% block body %}
+<div class="wrap">
+{% if not lines %}
+  <section class="empty">
+    <span class="iconbtn" style="width:56px;height:56px">{{ icon("bag") }}</span>
+    <h1 class="rise">Your bag is empty.</h1>
+    <p class="lede rise" style="--d:80ms;margin:0">Pick a pair and it'll wait here for you.</p>
+    <a class="btn big rise" style="--d:160ms" href="/">Browse the shop {{ icon("arrow-right") }}</a>
+  </section>
+{% else %}
 <div class="layout">
   <section>
-    <h1>Your bag.</h1>
-    {% if not lines %}
-      <p class="muted" style="font-size:19px">It's empty. <a href="/">Browse the shop →</a></p>
-    {% else %}
-      <p class="muted">Saved for you. Take your time.</p>
-      <div class="card" style="margin-top:16px">
-        {% for line in lines %}
-        <div class="line"><span>{{ line.product.name }} <span class="muted">× {{ line.qty }}</span></span>
-          <span>₹{{ "{:,}".format(line.subtotal) }}</span></div>
-        {% endfor %}
+    <span class="faint mono rise">Saved for you · take your time</span>
+    <h1 class="rise" style="--d:60ms;margin-top:10px">Your bag.</h1>
+    <div class="lines">
+      {% for line in lines %}
+      <div class="line rise" style="--d:{{ 120 + loop.index0 * 70 }}ms">
+        <img src="{{ line.product.image(200) }}" srcset="{{ line.product.image(200) }} 1x, {{ line.product.image(400) }} 2x" alt="{{ line.product.name }}" loading="lazy">
+        <div><h3>{{ line.product.name }}</h3><div class="faint" style="font-size:13px">{{ line.product.material }} · <span class="mono">× {{ line.qty }}</span></div></div>
+        <span class="price">₹{{ "{:,}".format(line.subtotal) }}</span>
       </div>
-    {% endif %}
-  </section>
-  {% if lines %}
-  <aside class="card">
-    <h2>Summary</h2>
-    <div style="margin-top:14px">
-      <div class="sum muted"><span>Subtotal</span><span>₹{{ "{:,}".format(total) }}</span></div>
-      {% if discount %}<div class="sum" style="color:var(--good)"><span>Your {{ percent }}% offer</span><span>−₹{{ "{:,}".format(discount) }}</span></div>{% endif %}
-      <div class="sum muted"><span>Delivery</span><span>Free</span></div>
-      <div class="sum total"><span>Total</span><span>₹{{ "{:,}".format(pay) }}</span></div>
+      {% endfor %}
     </div>
-    <form method="post" action="/checkout" style="margin-top:18px"><button class="btn block" type="submit">Place order</button></form>
+  </section>
+  <aside class="panel summary rise" style="--d:200ms">
+    {% if discount %}<div class="offer">{{ icon("sparkle") }}<span>Your {{ percent }}% offer is applied</span></div>{% endif %}
+    <h2>Summary</h2>
+    <div style="margin-top:12px">
+      <div class="sum"><span>Subtotal</span><span class="mono">₹{{ "{:,}".format(total) }}</span></div>
+      {% if discount %}<div class="sum" style="color:var(--pos)"><span>Your {{ percent }}% offer</span><span class="mono" style="color:var(--pos)">−₹{{ "{:,}".format(discount) }}</span></div>{% endif %}
+      <div class="sum"><span style="display:inline-flex;gap:8px;align-items:center">{{ icon("truck") }} Delivery</span><span class="mono">Free</span></div>
+      <div class="sum total"><span>Total</span><span class="mono">₹{{ "{:,}".format(pay) }}</span></div>
+    </div>
+    <form method="post" action="/checkout" style="margin-top:20px"><button class="btn big block" type="submit">Place order {{ icon("arrow-right") }}</button></form>
     <p class="faint" style="text-align:center;margin:12px 0 0">Demo checkout. Nothing is charged.</p>
   </aside>
-  {% endif %}
+</div>
+{% endif %}
 </div>
 {% endblock %}

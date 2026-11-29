@@ -27,7 +27,7 @@ def seed_exposure(store, exposure) -> None:
     if store.get_shopper(exposure.shopper_id) is None:
         from sendless.store import Shopper
         store.create_shopper(Shopper(exposure.shopper_id, exposure.source, True), now=0)
-    store.add_item(exposure.shopper_id, "tee", now=0)
+    store.add_item(exposure.shopper_id, "slipon", now=0)
     store.claim_idle_carts(idle_before=1)
     assert store.record_exposure(exposure)
 

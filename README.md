@@ -4,13 +4,18 @@
 
 **Why this matters:** about 70% of online carts are abandoned ([Baymard, 70.22%](https://baymard.com/lists/cart-abandonment-rate)), so every store sends recovery messages. But the dashboards of email and WhatsApp tools report *attributed* revenue. That counts every order that follows a message, including the ones that would have happened anyway. The honest measure is a **holdout**: a random group that gets nothing. Klaviyo's built-in [global holdout groups](https://www.klaviyo.com/product/whats-new/global-holdout-groups) need 400,000+ profiles. Smaller stores [work around it by hand](https://community.klaviyo.com/marketing-30/how-to-use-global-holdout-testing-for-a-specific-flow-e-g-abandon-cart-17000). SendLess gives any store a holdout on its abandoned-cart flow, with Flagsmith deciding, measuring and rolling out the result.
 
-**Three screens:**
+**Three screens**, designed after [Dayclose](https://designprompts.dev/showcase/dayclose):
+- **Typography:** Rethink Sans, Golos Text and DM Mono.
+- **Surfaces:** hairline panels.
+- **Motion:** quiet, with the `cubic-bezier(.22, 1, .36, 1)` easing.
 
 | Screen | Path | What it shows |
 |---|---|---|
-| **Shop** | `/` | the storefront |
-| **Phone-style inbox** | `/messages` | the WhatsApp chat or email the shopper receives |
-| **Merchant console** | `/console` | live decision, net revenue per arm, guardrail, how many carts a real test needs, and the live Flagsmith settings |
+| **Shop: Footnote, a shoe shop** (dark) | `/` | six pairs with real photos, add-to-bag with a live bag count and toast |
+| **Inbox** (dark) | `/messages` | a WhatsApp-style chat with typing dots, the bag inside the message, quick replies and a back button; or an email |
+| **Merchant console** (light) | `/console` | the decision, net revenue per arm, guardrail, the traffic a real test needs, what it's worth at your size, and the live Flagsmith settings |
+
+Product photos are from [Unsplash](https://unsplash.com/license), chosen with no brand marks visible. Icons are drawn in the [Lucide](https://lucide.dev) style.
 
 Built for **Toggle Wars: the Flagsmith Experimentation Hackathon** (Track 1, "Test Something Real").
 
@@ -279,6 +284,8 @@ Run on 29 Nov 2026 with the committed population. The output is pasted as printe
 ---
 
 ## Results
+
+> **Catalogue note:** the live runs below (`sim:v2` and `sim:crowd`) used the shop's first, general catalogue, with six items at ₹449–1,999. The shop now sells six pairs of shoes at ₹1,990–6,490, so runs from now on will show bigger baskets. The retailer-scale dataset has its own basket model, so it isn't affected.
 
 ### Simulated, calibrated population (`sim:v2`), live through Flagsmith
 

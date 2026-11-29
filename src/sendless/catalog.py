@@ -6,23 +6,30 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from types import MappingProxyType
 
+PHOTO_HOST = "https://images.unsplash.com/photo-"  # Unsplash licence: free to use, no attribution required
+
 
 @dataclass(frozen=True)
 class Product:
     id: str
     name: str
     price: int
+    material: str = ""
+    photo: str = ""  # Unsplash photo id; chosen with no brand marks visible
+
+    def image(self, width: int) -> str:
+        return f"{PHOTO_HOST}{self.photo}?w={width}&h={width * 5 // 4}&fit=crop&crop=entropy&auto=format&q=72"
 
 
 PRODUCTS = MappingProxyType({
     p.id: p
     for p in (
-        Product("kurta", "Cotton kurta", 899),
-        Product("sneakers", "Canvas sneakers", 1499),
-        Product("earbuds", "Wireless earbuds", 1999),
-        Product("bottle", "Steel water bottle", 449),
-        Product("backpack", "Everyday backpack", 1299),
-        Product("tee", "Graphic tee", 499),
+        Product("court", "Court sneaker", 3490, "White leather, tan suede", "1603808033192-082d6919d3e1"),
+        Product("slipon", "Canvas slip-on", 1990, "Navy canvas", "1606846859455-1af0b84947f3"),
+        Product("brogue", "Suede brogue", 4290, "Sage suede", "1560343090-f0409e92791a"),
+        Product("loafer", "Horsebit loafer", 4990, "Tan calf leather", "1616406432452-07bc5938759d"),
+        Product("chelsea", "Chelsea boot", 6490, "Brown leather", "1777987601677-3059be0e1388"),
+        Product("suede", "Suede Chelsea", 5790, "Tobacco suede", "1608629601270-a0007becead3"),
     )
 })
 
