@@ -52,7 +52,7 @@ const FLAG_SCENES: Record<string, React.FC<{ v: number }>> = { segment: Segment,
 const NEW_LINES: Record<string, string[]> = {
   arjun: ["Meet Arjun, who runs growth at Footnote.", "His dashboard takes credit for every sale.", "Every order that came after a message, including Priya's."],
   track: ["Every return, order and opt-out flows back into Flagsmith as an event, and Flagsmith Experiments shows the winner live, on profit, not clicks."],
-  result: ["So we put it to the test.", "More than a thousand simulated shoppers went through the live Flagsmith experiment.", "Shoppers who got nothing spent half as much per cart.", "One reminder doubled it, and the discount added half again in revenue, all scored live by Flagsmith."],
+  result: ["So we put it to the test.", "More than a thousand experimental users went through the live Flagsmith experiment.", "Shoppers who got nothing spent half as much per cart.", "One reminder doubled it, and the discount added half again in revenue, all scored live by Flagsmith."],
   after: ["Here's what changed.", "Arjun finally sees which messages truly add revenue, and budgets on what's real.", "Meera knows when a discount pays, and when a simple reminder keeps more."],
   business: ["And it's not just Footnote.", "Any store with a cart can run the same fair test on Flagsmith, and watch revenue climb while sending less."],
 };
@@ -63,14 +63,14 @@ const speechSeconds = (id: string) => VOICE[id].chunks.reduce((a, [s, e]) => a +
 const TOTAL_SPEECH = ORDER.reduce((a, b) => a + speechSeconds(b.id), 0);
 const RATE = TOTAL_SPEECH / (FLAG_SECONDS - INTRO - OUTRO - BREATH * (ORDER.length - 1));
 
-type Slot = { id: string; kind: Kind; voiceAt: number; v: number; chunks: { at: number; from: number; to: number }[] };
+type Slot = { id: string; kind: Kind; voiceAt: number; v: number; chunks: { at: number; from: number; to: number; file: string }[] };
 
 function slots(): Slot[] {
   let t = INTRO;
   return ORDER.map(({ id, kind }) => {
     const voiceAt = t;
-    const chunks = VOICE[id].chunks.map(([s, e]) => {
-      const c = { at: t, from: s, to: e };
+    const chunks = VOICE[id].chunks.map(([s, e, file]) => {
+      const c = { at: t, from: s, to: e, file: file ?? VOICE[id].file };
       t += (e - s) / RATE;
       return c;
     });
@@ -135,7 +135,7 @@ export const FlagCut: React.FC = () => {
       {list.flatMap((s) =>
         s.chunks.map((c, k) => (
           <Sequence key={`${s.id}-${k}`} from={Math.round(c.at * FPS)} durationInFrames={Math.ceil(((c.to - c.from) / RATE) * FPS) + 1}>
-            <Audio src={staticFile(`vo/${VOICE[s.id].file}.mp3`)} startFrom={Math.round(c.from * FPS)} endAt={Math.round(c.to * FPS)} playbackRate={RATE} />
+            <Audio src={staticFile(`vo/${c.file}.mp3`)} startFrom={Math.round(c.from * FPS)} endAt={Math.round(c.to * FPS)} playbackRate={RATE} />
           </Sequence>
         )),
       )}
